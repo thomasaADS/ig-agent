@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <title>מרדף השקיעה</title>
 <meta name="claude:search" content="A 3D arcade racing and shooting game in Hebrew, called Sunset Chase. The player drives a turquoise car along a coastal highway at sunset, collects coins, overtakes or shoots rival cars, fights a helicopter boss buys upgrades in a garage and enters a nickname on a shared leaderboard. Low-poly look in coral, plum and turquoise; an endless runner or combat racer for keyboard and touch.">
+<meta name="description" content="משחק מרוץ ויריות תלת-ממדי בדפדפן. עקוף 11 יריבים, הפל את המסוק והיכנס לטבלת השיאים.">
+<meta property="og:title" content="מרדף השקיעה">
+<meta property="og:description" content="מרוץ ויריות תלת-ממדי בדפדפן. כמה רחוק תגיע?">
+<meta property="og:type" content="website">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@600;800&family=Karantina:wght@700&display=swap">
 <style>
@@ -168,12 +172,13 @@ const UPS=[
   {id:'turbo',name:'טורבו',text:'מכל גדול ומילוי מהיר'},
   {id:'magnet',name:'מגנט',text:'מושך מטבעות מרחוק'}];
 const COST=[50,120,250,500];
-const save={coins:0,best:0,run:null,nick:'',mute:false,up:{gun:0,armor:0,turbo:0,magnet:0}};
+const save={coins:0,best:0,run:null,nick:'',key:'',pid:'',claim:null,mute:false,up:{gun:0,armor:0,turbo:0,magnet:0}};
 const cleanNick=v=>typeof v==='string'?v.replace(/[\p{C}\s]+/gu,' ').trim().slice(0,16):'';
 function load(d){
   if(!d||typeof d!=='object')return;
   save.coins=Math.max(0,d.coins|0);save.best=Math.max(0,d.best|0);save.mute=!!d.mute;
   save.nick=cleanNick(d.nick);save.run=d.run&&typeof d.run==='object'?{kills:d.run.kills|0,stage:d.run.stage|0}:null;
+  save.key=typeof d.key==='string'?d.key:'';save.pid=typeof d.pid==='string'?d.pid:'';save.claim=d.claim&&typeof d.claim==='object'?d.claim:null;
   for(const u of UPS)save.up[u.id]=clamp(d.up?.[u.id]|0,0,4);
 }
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}}
@@ -494,26 +499,43 @@ function shop(){
   put('bank',save.coins);$('bSound').classList.toggle('off',save.mute);
   $('shop').innerHTML=UPS.map(u=>{const l=lvl(u.id),c=COST[l];return`<button id="up-${u.id}" ${c&&save.coins>=c?'':'disabled'}><b>${u.name}</b><small>${u.text}</small><span class="pips">${COST.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span><span class="cost">${c?`<i class="disc"></i>${c}`:'מקסימום'}</span></button>`}).join('')}
 function show(m){mode=m;$('menu').hidden=m!=='menu';$('hud').hidden=m!=='play'&&m!=='pause';$('pause').hidden=m!=='pause';$('over').hidden=m!=='over';for(const k in keys)keys[k]=false;drag.on=turboBtn=false}
-function play(){audio();clear();S=fresh();hudOld={};show('play');document.activeElement?.blur();say('צא לדרך!',1.4);hud();
+function play(){audio();if(WEB)lead.token=api({action:'start'}).then(d=>d.token,()=>null);clear();S=fresh();hudOld={};show('play');document.activeElement?.blur();say('צא לדרך!',1.4);hud();
   coins(0,6,-45);spawn('rival',2.6,-85);coins(-2.6,6,-90);spawn('rival',-2.6,-125);spawn('rock',5.2,-150)}
 function garage(){clear();S=fresh();show('menu');shop();$('bPlay').focus({preventScroll:true})}
 function finish(quit){
   if(!quit){S.gone=true;puff(S.x,1,0,70,FIRE,13,1.8);sfx.boom()}
-  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();if(save.nick)submit();
+  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();if(WEB){if(d>0)webFinish({dist:d,kills:S.kills,stage:S.stage})}else if(save.nick)submit();
   $('endTitle').textContent=rec?'שיא חדש!':'נגמר המרוץ';$('rDist').textContent=d.toLocaleString('he');$('rKill').textContent=S.kills;$('rCoin').textContent=S.coins;$('rBest').textContent=`השיא שלך: ${save.best.toLocaleString('he')} מ׳. בקופה: ${save.coins} מטבעות`;
   show('over');$('bAgain').focus({preventScroll:true})}
 const pause=()=>{if(mode==='play'){show('pause');$('bResume').focus()}},resume=()=>{if(mode==='pause'){audio();show('play');document.activeElement?.blur()}};
 
 /* ---------- shared leaderboard: one row per player, at scores/<player id> ---------- */
-const lead={db:null,id:null,rows:[],ready:false,problem:'',sending:false,again:false};
-const NOTE={off:'הטבלה המשותפת לא זמינה כאן. צריך להיות מחובר ל-Claude.',late:'הטבלה עוד לא נטענה. ממשיך לנסות…',lost:'החיבור לטבלה נותק. רענן את הדף כדי לנסות שוב.',locked:'יש לך הרשאת צפייה בלבד, והשיא שלך נשמר רק בדפדפן הזה.',full:'הטבלה מלאה ולא ניתן להוסיף שחקנים.',fail:'השמירה לא הצליחה. לחץ שמור כדי לנסות שוב.'};
+/* Inside claude.ai the page's own database holds the board; on the public site /api/scores does. */
+const WEB=!window.claude&&/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname);
+const lead={token:null,db:null,id:null,rows:[],ready:false,problem:'',sending:false,again:false};
+const NOTE={off:'הטבלה המשותפת לא זמינה כאן. צריך להיות מחובר ל-Claude.',slow:'יותר מדי ניסיונות. חכה דקה ולחץ שמור.',refused:'התוצאה הזו לא אושרה, אז היא לא נכנסה לטבלה.',late:'הטבלה עוד לא נטענה. ממשיך לנסות…',lost:'החיבור לטבלה נותק. רענן את הדף כדי לנסות שוב.',locked:'יש לך הרשאת צפייה בלבד, והשיא שלך נשמר רק בדפדפן הזה.',full:'הטבלה מלאה ולא ניתן להוסיף שחקנים.',fail:'השמירה לא הצליחה. לחץ שמור כדי לנסות שוב.'};
 function drawBoard(){
   const all=lead.rows,mine=all.findIndex(r=>r.id===lead.id),show=all.slice(0,8).map((r,i)=>[r,i]);if(mine>=8)show.push([all[mine],mine]);
   $('list').replaceChildren(...show.map(([r,i])=>{const li=document.createElement('li');if(i===mine)li.className='me';
     for(const [tag,cls,text] of [['span','num',i+1],['b','',r.name],['small','',r.stage?'שלב '+r.stage:''],['span','far',r.dist.toLocaleString('he')+' מ׳']]){const n=document.createElement(tag);n.className=cls;n.textContent=text;li.append(n)}return li}));
   $('note').textContent=lead.sending?'שומר…':NOTE[lead.problem]||(!lead.ready?'טוען את הטבלה…':!all.length?(save.best?'הטבלה ריקה. שמור כינוי ותהיה הראשון.':'הטבלה ריקה. סיים מרוץ ותהיה הראשון.'):mine>=0?`אתה במקום ${mine+1} מתוך ${all.length}`:save.best?'שמור כינוי כדי להיכנס לטבלה עם השיא שלך.':'סיים מרוץ כדי להיכנס לטבלה.');
 }
+function rowsIn(rows){lead.rows=rows.filter(r=>Number.isFinite(r.dist)&&r.dist>0).map(r=>({id:r.id,dist:Math.round(r.dist),stage:r.stage|0,name:cleanNick(r.name)||'שחקן'}))}
+async function api(body){
+  const r=await fetch('/api/scores',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)}:{signal:AbortSignal.timeout(12000)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw{status:r.status,code:d.error};return d}
+const playerKey=()=>{if(!save.key){save.key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');store()}return save.key};
+let queue=Promise.resolve();
+function send(make){ // one request at a time, in order
+  queue=queue.then(async()=>{const body=await make();if(!body)return;lead.sending=true;lead.problem='';drawBoard();
+    try{const d=await api({...body,key:playerKey(),name:save.nick});save.pid=lead.id=d.id;
+      if(d.receipt&&!(save.claim?.dist>=body.run.dist))save.claim={dist:body.run.dist,receipt:d.receipt};
+      if(d.rows){rowsIn(d.rows);lead.ready=true}store()}
+    catch(e){lead.problem=e?.status===429?'slow':e?.status===400||e?.status===422?'refused':'fail'}
+    lead.sending=false;drawBoard()});return queue}
+function webFinish(run){const t=lead.token;lead.token=null;send(async()=>{const token=await t;if(!token){lead.problem='fail';drawBoard();return null}return{action:'finish',token,run}})}
 async function submit(){
+  if(WEB){if(save.nick&&(save.claim||lead.rows.some(r=>r.id===lead.id)))send(()=>({action:'name',receipt:save.claim?.receipt}));else drawBoard();return}
   if(!lead.db||!lead.id||!save.nick||!save.best)return;
   if(lead.sending){lead.again=true;return}
   lead.sending=true;lead.problem='';drawBoard();
@@ -527,18 +549,19 @@ async function submit(){
   lead.sending=false;drawBoard();if(lead.again){lead.again=false;submit()}
 }
 async function connect(){
+  if(WEB){lead.id=save.pid||null;try{rowsIn((await api()).rows);lead.ready=true;if(lead.problem==='lost')lead.problem=''}catch{if(!lead.ready)lead.problem='lost'}drawBoard();return}
   const late=setTimeout(()=>{if(!lead.ready){lead.problem='late';drawBoard()}},10000);
   let db=null,user=null;try{[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);lead.id=await user?.id()??null}catch{}
   if(!db){clearTimeout(late);lead.problem='off';drawBoard();return}
   lead.db=db;
   db.collection('scores').orderBy('dist','desc').limit(500).onSnapshot(q=>{
-    lead.rows=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>Number.isFinite(r.dist)&&r.dist>0).map(r=>({id:r.id,dist:Math.round(r.dist),stage:r.stage|0,name:cleanNick(r.name)||'שחקן'}));
+    rowsIn(q.docs.map(d=>({id:d.id,...d.data()})));
     if(!q.metadata.fromCache){clearTimeout(late);lead.ready=true;if(lead.problem==='late')lead.problem=''}
     if(!lead.id)lead.problem='locked';drawBoard();
   },()=>{clearTimeout(late);lead.problem='lost';drawBoard()});
 }
 let back=null;
-function openBoard(){back=document.activeElement;$('nick').value=save.nick;$('board').hidden=false;drawBoard();(save.nick?$('bClose'):$('nick')).focus({preventScroll:true})}
+function openBoard(){if(WEB&&!lead.sending)connect();back=document.activeElement;$('nick').value=save.nick;$('board').hidden=false;drawBoard();(save.nick?$('bClose'):$('nick')).focus({preventScroll:true})}
 function closeBoard(){$('board').hidden=true;back?.focus?.({preventScroll:true})}
 $('bBoard').onclick=$('bBoard2').onclick=openBoard;$('bClose').onclick=closeBoard;
 $('nickForm').onsubmit=e=>{e.preventDefault();const n=cleanNick($('nick').value);$('nick').value=n;if(!n){$('nick').focus();return}save.nick=n;store();submit();$('bClose').focus()};
