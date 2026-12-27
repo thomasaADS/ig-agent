@@ -8,6 +8,13 @@
 <meta property="og:title" content="מרדף השקיעה">
 <meta property="og:description" content="מרוץ ויריות תלת-ממדי בדפדפן. כמה רחוק תגיע?">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://sunset-chase-game.vercel.app/">
+<meta property="og:image" content="https://sunset-chase-game.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="מכונית מרוץ טורקיז על כביש חוף בשקיעה, מול מסוק קרב">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@600;800&family=Karantina:wght@700&display=swap">
 <style>
@@ -164,7 +171,22 @@ const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ---------- saved progress ---------- */
+/* Inside claude.ai the page's own database holds the board; on the public site /api/scores does. */
+const WEB=!window.claude&&/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname);
+
+/* ---------- visits by source, public site only: each step counts once per page load, no cookies ---------- */
+const tidy=v=>(v||'').toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,40);
+const origin=(()=>{
+  const q=new URLSearchParams(location.search);let host='';try{host=new URL(document.referrer).hostname.replace(/^www\./,'')}catch{}
+  if(host===location.hostname)host='';
+  const click=[['fbclid','facebook'],['gclid','google'],['ttclid','tiktok']].find(([k])=>q.has(k))?.[1];
+  let from={source:tidy(q.get('utm_source'))||click||tidy(host),campaign:tidy(q.get('utm_campaign'))||'none'};
+  try{if(from.source)sessionStorage.setItem('from',JSON.stringify(from));else from=JSON.parse(sessionStorage.getItem('from'))||from}catch{} // survives a refresh
+  from.source||='direct';return from})();
+const counted=new Set();
+function count(name){if(!WEB||counted.has(name))return;counted.add(name);window.va('event',{name,data:origin})}
+if(WEB){window.va=window.va||function(...a){(window.vaq=window.vaq||[]).push(a)};const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.append(s);count('visit')}
+
 const KEY='sunset-chase-v1';
 const UPS=[
   {id:'gun',name:'תותח',text:'קצב אש ועוצמה'},
@@ -499,19 +521,17 @@ function shop(){
   put('bank',save.coins);$('bSound').classList.toggle('off',save.mute);
   $('shop').innerHTML=UPS.map(u=>{const l=lvl(u.id),c=COST[l];return`<button id="up-${u.id}" ${c&&save.coins>=c?'':'disabled'}><b>${u.name}</b><small>${u.text}</small><span class="pips">${COST.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span><span class="cost">${c?`<i class="disc"></i>${c}`:'מקסימום'}</span></button>`}).join('')}
 function show(m){mode=m;$('menu').hidden=m!=='menu';$('hud').hidden=m!=='play'&&m!=='pause';$('pause').hidden=m!=='pause';$('over').hidden=m!=='over';for(const k in keys)keys[k]=false;drag.on=turboBtn=false}
-function play(){audio();if(WEB)lead.token=api({action:'start'}).then(d=>d.token,()=>null);clear();S=fresh();hudOld={};show('play');document.activeElement?.blur();say('צא לדרך!',1.4);hud();
+function play(){count('race_start');audio();if(WEB)lead.token=api({action:'start'}).then(d=>d.token,()=>null);clear();S=fresh();hudOld={};show('play');document.activeElement?.blur();say('צא לדרך!',1.4);hud();
   coins(0,6,-45);spawn('rival',2.6,-85);coins(-2.6,6,-90);spawn('rival',-2.6,-125);spawn('rock',5.2,-150)}
 function garage(){clear();S=fresh();show('menu');shop();$('bPlay').focus({preventScroll:true})}
 function finish(quit){
   if(!quit){S.gone=true;puff(S.x,1,0,70,FIRE,13,1.8);sfx.boom()}
-  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();if(WEB){if(d>0)webFinish({dist:d,kills:S.kills,stage:S.stage})}else if(save.nick)submit();
+  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();count('race_finish');if(WEB){if(d>0)webFinish({dist:d,kills:S.kills,stage:S.stage})}else if(save.nick)submit();
   $('endTitle').textContent=rec?'שיא חדש!':'נגמר המרוץ';$('rDist').textContent=d.toLocaleString('he');$('rKill').textContent=S.kills;$('rCoin').textContent=S.coins;$('rBest').textContent=`השיא שלך: ${save.best.toLocaleString('he')} מ׳. בקופה: ${save.coins} מטבעות`;
   show('over');$('bAgain').focus({preventScroll:true})}
 const pause=()=>{if(mode==='play'){show('pause');$('bResume').focus()}},resume=()=>{if(mode==='pause'){audio();show('play');document.activeElement?.blur()}};
 
 /* ---------- shared leaderboard: one row per player, at scores/<player id> ---------- */
-/* Inside claude.ai the page's own database holds the board; on the public site /api/scores does. */
-const WEB=!window.claude&&/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname);
 const lead={token:null,db:null,id:null,rows:[],ready:false,problem:'',sending:false,again:false};
 const NOTE={off:'הטבלה המשותפת לא זמינה כאן. צריך להיות מחובר ל-Claude.',slow:'יותר מדי ניסיונות. חכה דקה ולחץ שמור.',refused:'התוצאה הזו לא אושרה, אז היא לא נכנסה לטבלה.',late:'הטבלה עוד לא נטענה. ממשיך לנסות…',lost:'החיבור לטבלה נותק. רענן את הדף כדי לנסות שוב.',locked:'יש לך הרשאת צפייה בלבד, והשיא שלך נשמר רק בדפדפן הזה.',full:'הטבלה מלאה ולא ניתן להוסיף שחקנים.',fail:'השמירה לא הצליחה. לחץ שמור כדי לנסות שוב.'};
 function drawBoard(){
@@ -530,7 +550,7 @@ function send(make){ // one request at a time, in order
   queue=queue.then(async()=>{const body=await make();if(!body)return;lead.sending=true;lead.problem='';drawBoard();
     try{const d=await api({...body,key:playerKey(),name:save.nick});save.pid=lead.id=d.id;
       if(d.receipt&&!(save.claim?.dist>=body.run.dist))save.claim={dist:body.run.dist,receipt:d.receipt};
-      if(d.rows){rowsIn(d.rows);lead.ready=true}store()}
+      if(d.rows){if(d.rows.some(r=>r.id===d.id))count('board_entry');rowsIn(d.rows);lead.ready=true}store()}
     catch(e){lead.problem=e?.status===429?'slow':e?.status===400||e?.status===422?'refused':'fail'}
     lead.sending=false;drawBoard()});return queue}
 function webFinish(run){const t=lead.token;lead.token=null;send(async()=>{const token=await t;if(!token){lead.problem='fail';drawBoard();return null}return{action:'finish',token,run}})}
