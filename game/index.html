@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>מרדף השקיעה</title>
-<meta name="claude:search" content="A 3D arcade racing and shooting game in Hebrew, called Sunset Chase. The player drives a turquoise car along a coastal highway at sunset, collects coins, overtakes or shoots rival cars, fights a helicopter boss and buys upgrades in a garage. Low-poly look in coral, plum and turquoise; an endless runner or combat racer for keyboard and touch.">
+<meta name="claude:search" content="A 3D arcade racing and shooting game in Hebrew, called Sunset Chase. The player drives a turquoise car along a coastal highway at sunset, collects coins, overtakes or shoots rival cars, fights a helicopter boss buys upgrades in a garage and enters a nickname on a shared leaderboard. Low-poly look in coral, plum and turquoise; an endless runner or combat racer for keyboard and touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@600;800&family=Karantina:wght@700&display=swap">
 <style>
@@ -25,7 +25,7 @@ button:disabled{cursor:default}
 .icon svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .off .wave{display:none}.icon:not(.off) .x{display:none}
 
-#hud,#menu,#over,#pause{position:fixed;inset:0;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#hud,#menu,#over,#pause,#board{position:fixed;inset:0;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #hud{pointer-events:none}
 #hud button{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -75,11 +75,26 @@ button:disabled{cursor:default}
 .touch{display:none}
 @media(pointer:coarse){.touch{display:inline}.keys{display:none}}
 @media(max-width:640px){#shop{grid-template-columns:repeat(2,minmax(0,1fr))}#shop small{display:none}#say{font-size:42px}}
-#over,#pause{display:grid;place-items:center;background:#3b1640c9;overflow-y:auto}
+#over,#pause,#board{display:grid;place-items:center;background:#3b1640c9;overflow-y:auto}
 .card{text-align:center;display:grid;gap:20px;justify-items:center}
 .card h2{font-size:clamp(52px,10vw,82px)}
 .res{display:flex;gap:clamp(20px,6vw,56px)}
 .res .num{font-size:50px;color:var(--gold)}
+#board{background:#3b1640f5}
+#board .card{width:min(520px,100%);gap:14px;justify-items:stretch}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:5px;text-align:start}
+#list li{display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto 5.4em;gap:12px;align-items:center;background:#542058;border-radius:8px;padding:5px 14px;min-height:40px}
+#list li:first-child{background:var(--sea);color:#fff}
+#list li.me{outline:3px solid var(--gold);outline-offset:-3px}
+#list .num{font-size:27px;padding-top:3px}
+#list b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{font-size:14px}
+#list .far{text-align:end;font-weight:800;font-variant-numeric:tabular-nums}
+#note{margin:0;min-height:1.45em}
+#nickForm{display:flex;gap:8px;align-items:end;text-align:start}
+#nickForm label{flex:1;display:grid;gap:4px}
+input{font:800 17px Assistant,Arial,sans-serif;width:100%;height:46px;border:0;border-radius:10px;padding:0 14px;background:#fff3e2;color:var(--plum);user-select:text;-webkit-user-select:text}
+input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 </style>
 </head>
@@ -108,6 +123,7 @@ button:disabled{cursor:default}
   <header>
     <div><h1>מרדף השקיעה</h1><p>עקוף או חסל 11 יריבים, הפל את המסוק ואסוף מטבעות לשדרוגים.</p></div>
     <div class="side">
+      <button class="icon" id="bBoard" aria-label="טבלת שיאים"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 3.8 4M17 6h3.5a3.5 3.5 0 0 1-3.8 4M12 15v4M8 20h8"/></svg></button>
       <div class="coin"><i class="disc"></i><div class="num" id="bank">0</div></div>
       <button class="icon" id="bSound" aria-label="צליל"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="wave" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     </div>
@@ -125,7 +141,15 @@ button:disabled{cursor:default}
   <h2 id="endTitle">נגמר המרוץ</h2>
   <div class="res"><div><div class="num" id="rDist"></div>מטרים</div><div><div class="num" id="rKill"></div>חיסולים</div><div><div class="num" id="rCoin"></div>מטבעות</div></div>
   <div id="rBest"></div>
-  <div class="row"><button class="go" id="bAgain">שוב</button><button class="alt" id="bGarage">למוסך</button></div>
+  <div class="row"><button class="go" id="bAgain">שוב</button><button class="alt" id="bGarage">למוסך</button><button class="alt" id="bBoard2">טבלת שיאים</button></div>
+</div></section>
+
+<section id="board" hidden><div class="card">
+  <h2>טבלת שיאים</h2>
+  <ol id="list"></ol>
+  <p id="note" role="status">טוען את הטבלה…</p>
+  <form id="nickForm"><label for="nick">הכינוי שלך, גלוי לכל השחקנים<input id="nick" maxlength="16" autocomplete="off" enterkeyhint="done"></label><button class="go" style="padding:0 22px;font-size:17px;height:46px">שמור</button></form>
+  <div class="row"><button class="alt" id="bClose">סגור</button></div>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
@@ -144,10 +168,12 @@ const UPS=[
   {id:'turbo',name:'טורבו',text:'מכל גדול ומילוי מהיר'},
   {id:'magnet',name:'מגנט',text:'מושך מטבעות מרחוק'}];
 const COST=[50,120,250,500];
-const save={coins:0,best:0,mute:false,up:{gun:0,armor:0,turbo:0,magnet:0}};
+const save={coins:0,best:0,run:null,nick:'',mute:false,up:{gun:0,armor:0,turbo:0,magnet:0}};
+const cleanNick=v=>typeof v==='string'?v.replace(/[\p{C}\s]+/gu,' ').trim().slice(0,16):'';
 function load(d){
   if(!d||typeof d!=='object')return;
   save.coins=Math.max(0,d.coins|0);save.best=Math.max(0,d.best|0);save.mute=!!d.mute;
+  save.nick=cleanNick(d.nick);save.run=d.run&&typeof d.run==='object'?{kills:d.run.kills|0,stage:d.run.stage|0}:null;
   for(const u of UPS)save.up[u.id]=clamp(d.up?.[u.id]|0,0,4);
 }
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}}
@@ -473,15 +499,55 @@ function play(){audio();clear();S=fresh();hudOld={};show('play');document.active
 function garage(){clear();S=fresh();show('menu');shop();$('bPlay').focus({preventScroll:true})}
 function finish(quit){
   if(!quit){S.gone=true;puff(S.x,1,0,70,FIRE,13,1.8);sfx.boom()}
-  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;save.best=Math.max(save.best,d);store();
+  S.boost=false;const d=Math.round(S.dist),rec=d>save.best;save.coins+=S.coins;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();if(save.nick)submit();
   $('endTitle').textContent=rec?'שיא חדש!':'נגמר המרוץ';$('rDist').textContent=d.toLocaleString('he');$('rKill').textContent=S.kills;$('rCoin').textContent=S.coins;$('rBest').textContent=`השיא שלך: ${save.best.toLocaleString('he')} מ׳. בקופה: ${save.coins} מטבעות`;
   show('over');$('bAgain').focus({preventScroll:true})}
 const pause=()=>{if(mode==='play'){show('pause');$('bResume').focus()}},resume=()=>{if(mode==='pause'){audio();show('play');document.activeElement?.blur()}};
+
+/* ---------- shared leaderboard: one row per player, at scores/<player id> ---------- */
+const lead={db:null,id:null,rows:[],ready:false,problem:'',sending:false,again:false};
+const NOTE={off:'הטבלה המשותפת לא זמינה כאן. צריך להיות מחובר ל-Claude.',late:'הטבלה עוד לא נטענה. ממשיך לנסות…',lost:'החיבור לטבלה נותק. רענן את הדף כדי לנסות שוב.',locked:'יש לך הרשאת צפייה בלבד, והשיא שלך נשמר רק בדפדפן הזה.',full:'הטבלה מלאה ולא ניתן להוסיף שחקנים.',fail:'השמירה לא הצליחה. לחץ שמור כדי לנסות שוב.'};
+function drawBoard(){
+  const all=lead.rows,mine=all.findIndex(r=>r.id===lead.id),show=all.slice(0,8).map((r,i)=>[r,i]);if(mine>=8)show.push([all[mine],mine]);
+  $('list').replaceChildren(...show.map(([r,i])=>{const li=document.createElement('li');if(i===mine)li.className='me';
+    for(const [tag,cls,text] of [['span','num',i+1],['b','',r.name],['small','',r.stage?'שלב '+r.stage:''],['span','far',r.dist.toLocaleString('he')+' מ׳']]){const n=document.createElement(tag);n.className=cls;n.textContent=text;li.append(n)}return li}));
+  $('note').textContent=lead.sending?'שומר…':NOTE[lead.problem]||(!lead.ready?'טוען את הטבלה…':!all.length?(save.best?'הטבלה ריקה. שמור כינוי ותהיה הראשון.':'הטבלה ריקה. סיים מרוץ ותהיה הראשון.'):mine>=0?`אתה במקום ${mine+1} מתוך ${all.length}`:save.best?'שמור כינוי כדי להיכנס לטבלה עם השיא שלך.':'סיים מרוץ כדי להיכנס לטבלה.');
+}
+async function submit(){
+  if(!lead.db||!lead.id||!save.nick||!save.best)return;
+  if(lead.sending){lead.again=true;return}
+  lead.sending=true;lead.problem='';drawBoard();
+  try{
+    const ref=lead.db.doc('scores/'+lead.id),snap=await ref.get(),old=snap.exists?snap.data():null;
+    if(!old||!(old.dist>=save.best)||old.name!==save.nick){
+      const keep=old&&old.dist>=save.best;
+      await ref.set({name:save.nick,dist:keep?old.dist:save.best,kills:keep?old.kills|0:save.run?.kills|0,stage:keep?old.stage|0:save.run?.stage|0,at:new Date().toISOString()});
+    }
+  }catch(e){lead.problem=e?.code==='invalid_argument'?'locked':e?.code==='quota_exceeded'?'full':'fail'}
+  lead.sending=false;drawBoard();if(lead.again){lead.again=false;submit()}
+}
+async function connect(){
+  const late=setTimeout(()=>{if(!lead.ready){lead.problem='late';drawBoard()}},10000);
+  let db=null,user=null;try{[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);lead.id=await user?.id()??null}catch{}
+  if(!db){clearTimeout(late);lead.problem='off';drawBoard();return}
+  lead.db=db;
+  db.collection('scores').orderBy('dist','desc').limit(500).onSnapshot(q=>{
+    lead.rows=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>Number.isFinite(r.dist)&&r.dist>0).map(r=>({id:r.id,dist:Math.round(r.dist),stage:r.stage|0,name:cleanNick(r.name)||'שחקן'}));
+    if(!q.metadata.fromCache){clearTimeout(late);lead.ready=true;if(lead.problem==='late')lead.problem=''}
+    if(!lead.id)lead.problem='locked';drawBoard();
+  },()=>{clearTimeout(late);lead.problem='lost';drawBoard()});
+}
+let back=null;
+function openBoard(){back=document.activeElement;$('nick').value=save.nick;$('board').hidden=false;drawBoard();(save.nick?$('bClose'):$('nick')).focus({preventScroll:true})}
+function closeBoard(){$('board').hidden=true;back?.focus?.({preventScroll:true})}
+$('bBoard').onclick=$('bBoard2').onclick=openBoard;$('bClose').onclick=closeBoard;
+$('nickForm').onsubmit=e=>{e.preventDefault();const n=cleanNick($('nick').value);$('nick').value=n;if(!n){$('nick').focus();return}save.nick=n;store();submit();$('bClose').focus()};
 $('bPlay').onclick=$('bAgain').onclick=play;$('bGarage').onclick=garage;$('bPause').onclick=pause;$('bResume').onclick=resume;$('bQuit').onclick=()=>finish(true);
 $('bSound').onclick=()=>{save.mute=!save.mute;audio();if(master)master.gain.value=save.mute?0:.5;store();shop()};
 $('shop').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const id=b.id.slice(3),c=COST[lvl(id)];if(!c||save.coins<c)return;audio();save.coins-=c;save.up[id]++;store();sfx.power();S=fresh();shop();$('up-'+id).focus()};
 
 addEventListener('keydown',e=>{
+  if(!$('board').hidden){if(e.code==='Escape')closeBoard();return}
   if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)mode==='play'?pause():resume();return}
   if(mode!=='play')return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -506,8 +572,8 @@ function frame(t){
   if(engine){engine.frequency.value=38+S.speed*1.15;engGain.gain.value=mode==='play'?(S.boost?.16:.09):0}
   gl.render(scene,cam);
 }
-function start(d){load(d?.save);shop();$('bPlay').disabled=false;$('bPlay').textContent='צא למרוץ';requestAnimationFrame(t=>{last=t;frame(t)})}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({save}));
+function start(d){load(d?.save);shop();connect();if(typeof d?.draft==='string'){openBoard();$('nick').value=d.draft}$('bPlay').disabled=false;$('bPlay').textContent='צא למרוץ';requestAnimationFrame(t=>{last=t;frame(t)})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({save,draft:$('board').hidden?null:$('nick').value}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 window.sunset={get s(){return S},get mode(){return mode},ents,save,gl};
 }
