@@ -1,0 +1,51 @@
+{
+  "name": "@wb/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@colyseus/sdk": "^0.18.11",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@wb/ai": "workspace:*",
+    "@wb/audio": "workspace:*",
+    "@wb/characters": "workspace:*",
+    "@wb/configuration": "workspace:*",
+    "@wb/game-engine": "workspace:*",
+    "@wb/networking": "workspace:*",
+    "@wb/physics": "workspace:*",
+    "@wb/shared": "workspace:*",
+    "@wb/terrain": "workspace:*",
+    "@wb/ui": "workspace:*",
+    "@wb/weapons": "workspace:*",
+    "flag-icons": "^7.10.0",
+    "motion": "^15.0.3",
+    "phaser": "^3.90.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/topojson-client": "^3.1.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6"
+  }
+}

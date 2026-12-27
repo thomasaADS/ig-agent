@@ -1,0 +1,38 @@
+{
+  "name": "world-blast",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @wb/web --filter @wb/game-server dev",
+    "build": "pnpm --filter @wb/web build && pnpm --filter @wb/game-server build",
+    "build:web": "pnpm --filter @wb/web build",
+    "build:server": "pnpm --filter @wb/game-server build",
+    "start": "node apps/game-server/dist/server.mjs",
+    "test": "vitest run --project unit --project integration",
+    "test:multiplayer": "vitest run --project multiplayer",
+    "test:e2e": "playwright test --trace off",
+    "test:perf": "tsx tests/performance/bench.ts",
+    "test:load": "tsx tests/performance/load.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "countries": "tsx scripts/build-countries.ts",
+    "icons": "tsx scripts/build-icons.ts"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.11",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "flag-icons": "^7.10.0",
+    "react": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
