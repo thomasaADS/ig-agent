@@ -1,6 +1,7 @@
 // Reads OpenStreetMap vector tiles (OpenFreeMap, OpenMapTiles schema) into metres around one point.
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
+import { look } from './_street.js';
 
 const AGENT = { 'User-Agent': 'sunset-chase-game/1.0 (+https://sunset-chase-game.vercel.app)' }, Z = 14;
 let source = null, until = 0;
@@ -29,7 +30,7 @@ export async function load(lat, lon) {
       if (t.brunnel === 'tunnel' || (t.class === 'path' && t.subclass !== 'pedestrian') || e.type !== 2) return;
       for (const l of e.loadGeometry()) for (const p of inside(l, E)) out.roads.push({ kind: t.class.replace('_construction', ''), name: t.name || '', latin: t['name:en'] || t['name:latin'] || t.name || '', pts: p.map(at) });
     });
-    each('building', (e, t, at) => { if (t.hide_3d) return; for (const g of outer(e.loadGeometry())) out.buildings.push({ h: t.render_height || 0, ring: g.map(at) }); });
+    each('building', (e, t, at) => { if (t.hide_3d) return; for (const g of outer(e.loadGeometry())) out.buildings.push({ h: t.render_height || 0, look: look(t.colour), ring: g.map(at) }); });
     each('poi', (e, t, at, E) => { const p = e.loadGeometry()[0][0]; if (t.name && !NOT_SHOPS.test(t.class) && !NOT_SHOPS.test(t.subclass) && p.x >= 0 && p.x < E && p.y >= 0 && p.y < E) { const [a, b] = at(p); out.shops.push({ x: a, z: b, name: t.name }); } });
     each('landcover', (e, t, at) => { const k = { grass: 0, wood: 1, sand: 3 }[t.class]; if (k !== undefined) for (const g of outer(e.loadGeometry())) out.areas.push({ kind: k, ring: g.map(at) }); });
     each('water', (e, t, at) => { for (const g of outer(e.loadGeometry())) out.areas.push({ kind: 2, ring: g.map(at) }); });

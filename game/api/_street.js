@@ -3,6 +3,14 @@
 const LENGTH = 3000, STEP = 4, CLEAR = 10.6; // route length, sample spacing, kept free on each side of the centre
 const RANK = { motorway: 5, trunk: 5, primary: 5, secondary: 4, tertiary: 3, minor: 2, path: 1 };
 
+/* The colour or material that mappers noted for a building: 'glass', 'brick', a colour as rrggbb, or 0 when nobody did.
+   The tiles give a material as one fixed colour. */
+const NAMED = { white: 'f2f1ec', black: '26282a', grey: '8a8a88', gray: '8a8a88', lightgrey: 'c4c4c0', lightgray: 'c4c4c0', darkgrey: '5c5d5e', darkgray: '5c5d5e', dimgray: '696969', dimgrey: '696969', silver: 'b4b6b8', red: '9c3b30', darkred: '7a2520', firebrick: '96392e', brown: '6f4a35', saddlebrown: '7a4a28', maroon: '6b2a26', sienna: '94583a', chocolate: 'a5653a', peru: 'b98352', tan: 'cbb08a', beige: 'e6dcc2', wheat: 'e8d3a8', linen: 'efe6da', ivory: 'f3efdf', cream: 'f0e6c8', oldlace: 'f1e9da', snow: 'f3f1ef', cornsilk: 'f1e8cd', lemonchiffon: 'f1ebc6', lightyellow: 'efe9bd', yellow: 'd8b84e', gold: 'c9a03c', khaki: 'd6c98c', orange: 'cc7a3a', salmon: 'dd907c', lightsalmon: 'e4a586', coral: 'd97e60', pink: 'e3b1b0', lightpink: 'e6b9bb', mistyrose: 'eed7d0', peachpuff: 'ecccae', bisque: 'ecd6b8', antiquewhite: 'ece0cc', navajowhite: 'e9cfa4', moccasin: 'e8d1a2', sandybrown: 'd99c68', burlywood: 'd3b183', green: '5d7a54', darkgreen: '3e5a40', lightgreen: 'a9c49a', olive: '7f7c44', blue: '4a6a94', lightblue: 'a9c3d0', skyblue: '94b6cb', steelblue: '5c7f9d', darkblue: '2f4468', navy: '2f3f5c', turquoise: '6fb0ab', teal: '3f7a7a', purple: '74557c', violet: 'a583ac' };
+export function look(v) {
+  v = String(v || '').toLowerCase().split(';')[0].trim().replace(/[\s_-]/g, ''); if (v === '#5a81a0') return 'glass'; if (v === '#bd8161') return 'brick';
+  if (/^#?[0-9a-f]{6}$/.test(v)) return v.replace('#', ''); if (/^#[0-9a-f]{3}$/.test(v)) return v.slice(1).replace(/./g, '$&$&'); return NAMED[v] || NAMED[v.replace(/^light/, '')] || 0;
+}
+
 /* Join lines that touch into one network of nodes. */
 export function network(roads) {
   const cells = new Map(), nodes = [], R = 2.4, key = (x, z) => Math.floor(x / R) + ':' + Math.floor(z / R);
@@ -109,11 +117,11 @@ export async function street({ lat, lon, name = '' }, load) {
   const reach = rough.filter((_, i) => i % 6 === 0), near = (x, z, d) => reach.some(p => Math.abs(p.x - x) < d && Math.abs(p.z - z) < d);
 
   const rings = [];
-  for (const { h, ring } of map.buildings) {
+  for (const { h, ring, look = 0 } of map.buildings) {
     if (!near(ring[0][0], ring[0][1], 130)) continue;
     let r = area(ring) < 0 ? [...ring].reverse() : ring;
     r = r.filter((p, i) => { const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > .5 * Math.hypot(b[0] - a[0], b[1] - a[1]); }); // drop points on a straight wall
-    if (r.length >= 3 && Math.abs(area(r)) > 18) { const g = gap(r, rough, 2); if (g.d < (h > 45 ? 130 : 75)) rings.push({ r, h, g }); }
+    if (r.length >= 3 && Math.abs(area(r)) > 18) { const g = gap(r, rough, 2); if (g.d < (h > 45 ? 130 : 75)) rings.push({ r, h, g, look }); }
   }
   // Old streets are narrower than the game's road, so such a place is enlarged a little.
   const front = rings.map(b => b.g.d).filter(d => d > 0 && d < 30).sort((a, b) => a - b), mid = front[front.length >> 1] || 20;
@@ -124,7 +132,7 @@ export async function street({ lat, lon, name = '' }, load) {
     for (let go = 0; go < 4 && g.d < CLEAR && g.d >= 0; go++) { const m = CLEAR - g.d + .1; r = r.map(p => [p[0] + g.x * m, p[1] + g.z * m]); g = gap(r, line); }
     if (g.d < 9.6) continue;
     const id = Math.abs(d1(r[0][0]) * 31 + d1(r[0][1])) % 997, h = !b.h || b.h === 5 ? Math.min(usual, 30) * (.75 + id % 8 / 14) : b.h; // 5 stands for an unknown height
-    buildings.push([g.i, d1(Math.max(3.4, h) * (1 + (scale - 1) * .6)), id, ...r.flatMap(p => [d1(p[0]), d1(p[1])])]);
+    buildings.push([b.look, g.i, d1(Math.max(3.4, h) * (1 + (scale - 1) * .6)), id, ...r.flatMap(p => [d1(p[0]), d1(p[1])])]);
   }
   const shops = [], seen = new Set();
   for (const e of map.shops) {
@@ -143,5 +151,6 @@ export async function street({ lat, lon, name = '' }, load) {
   const areas = map.areas.filter(a => a.ring.some(p => near(p[0], p[1], 110)) || reach.some(p => gap(a.ring, [p]).d < 40)).slice(0, 220).map(a => [a.kind, ...a.ring.flatMap(p => [d1(p[0] * scale), d1(p[1] * scale)])]);
   let start = Math.max(0, line.findIndex(p => p.asked)); if (line.length - start < 250) start = 0;
   const names = []; line.forEach((p, i) => { if (p.name && p.name !== names.at(-1)?.[1]) names.push([i, p.name, p.latin || p.name]); });
-  return { v: 1, start, lat: +lat.toFixed(5), lon: +lon.toFixed(5), step: STEP, scale: +scale.toFixed(2), line: line.flatMap(p => [d1(p.x), d1(p.z)]), names, buildings: buildings.sort((a, b) => a[0] - b[0]), shops: shops.sort((a, b) => a[0] - b[0]), cross, areas };
+  buildings.sort((a, b) => a[1] - b[1]);
+  return { v: 1, start, lat: +lat.toFixed(5), lon: +lon.toFixed(5), step: STEP, scale: +scale.toFixed(2), line: line.flatMap(p => [d1(p.x), d1(p.z)]), names, buildings: buildings.map(b => b.slice(1)), looks: buildings.map(b => b[0]), shops: shops.sort((a, b) => a[0] - b[0]), cross, areas };
 }
