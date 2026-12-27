@@ -5,3 +5,11 @@
 - Ground (`road*.webp`, `sand*.webp`): "Asphalt 04" and "Coast Sand 01" from Poly Haven, CC0.
 - Vehicles (`player.glb`, `rival.glb`, `truck.glb`, `heli.glb`): generated for this game with Higgsfield. No real brands.
 - `waves.webp`: computed for this game.
+- Building walls and paving (`city-*.webp`, `plaster.webp`, `paving.webp`): "Facade 006", "Facade 018 A", "Facade 020 A", "Facade 021 A", "Plaster 001" and "Paving Stones 128" from ambientCG, CC0.
+- `parked.glb`: a lighter copy of the shape in `rival.glb`.
+
+# Map data
+
+- Streets, buildings, shops and parks: © OpenStreetMap contributors (ODbL), as vector tiles from OpenFreeMap with the OpenMapTiles schema.
+- Street search: Photon by komoot and Nominatim, both on OpenStreetMap data.
+- `places.json`: city names and positions from GeoNames, CC BY 4.0.
