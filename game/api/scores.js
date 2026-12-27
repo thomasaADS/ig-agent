@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
 import { handle, shown, Refused } from './_core.js';
 
-const BOARD = 'scores.json', SECRET = 'signing-secret';
+const BOARD = process.env.VERCEL_ENV === 'production' ? 'scores.json' : 'scores-preview.json', SECRET = 'signing-secret';
 const opts = { access: 'private', addRandomSuffix: false, contentType: 'application/json' };
 const text = async path => {
   const r = await get(path, { access: 'private', useCache: false });
