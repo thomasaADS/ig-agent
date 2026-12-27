@@ -91,6 +91,8 @@ export function cityKit({curved,leafy,canvas,spot,img,kit}){
   return{S,M,leafM,crown:crown(),rigid};
 }
 
+/* A mapped colour as wall paint: never so dark that the windows disappear. */
+const paintOf=hex=>{const c=new T.Color('#'+hex);for(const k of['r','g','b'])c[k]=Math.min(1,.035+c[k]*1.08);return c};
 /* ---------- one street ---------- */
 export function makeCity(d,cc,K,{props,canvas,signs}){
   const way=follow(d),root=new T.Group(),made=[],{S,M}=K,CH=100;root.matrixAutoUpdate=false;
@@ -114,9 +116,11 @@ export function makeCity(d,cc,K,{props,canvas,signs}){
 
   /* buildings */
   const walls=[];
-  for(const b of d.buildings){
+  for(const [nth,b] of d.buildings.entries()){
     const s=way.metre(b[0]),chunk=Math.floor(s/CH),h=b[1]/10,id=b[2],R=[];for(let i=3;i<b.length;i+=2)R.push([b[i]/10,b[i+1]/10]);
-    const r=noise(id),st=S[pickStyle(cc,h,r)],B=buf(st.m,chunk),G=buf(S.shop.m,chunk),Q=buf(M.roof,chunk),pal=st===S.balcony||st===S.classic?PLASTER:st===S.brick||st===S.brick2?BRICK:['#fff','#dfe8ec','#f2ece2'],tint=new T.Color(pal[Math.floor(noise(id+3)*pal.length)]).multiplyScalar(.82+.18*noise(id+9)),ground=h>6.5?4.2:0;
+    const r=noise(id),real=d.looks?.[nth]||0; // what the map says about this very building goes before what is usual in the country
+    let kind=pickStyle(cc,h,r);if(real==='glass')kind='glass';else if(real==='brick')kind=r<.5?'brick':'brick2';else if(real)kind=h>42?'stone':S[kind].balcony?'balcony':'classic';
+    const st=S[kind],B=buf(st.m,chunk),G=buf(S.shop.m,chunk),Q=buf(M.roof,chunk),pal=st===S.balcony||st===S.classic?PLASTER:st===S.brick||st===S.brick2?BRICK:['#fff','#dfe8ec','#f2ece2'],tint=real.length===6?paintOf(real):new T.Color(pal[Math.floor(noise(id+3)*pal.length)]).multiplyScalar(.82+.18*noise(id+9)),ground=h>6.5?4.2:0;
     const floors=Math.max(1,Math.round((h-ground)/st.h)),top=ground+floors*st.h*Math.min(1.25,(h-ground)/(floors*st.h)),su=Math.floor(noise(id+5)*st.b),sv=Math.floor(noise(id+6)*st.f);
     for(let i=0;i<R.length;i++){const a=R[i],c=R[(i+1)%R.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)continue;const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,n=[dz,0,-dx],cx=(a[0]+c[0])/2,cz=(a[1]+c[1])/2,[p,m]=nearest(cx,cz),front=m<20+l/2&&((p.x-cx)*n[0]+(p.z-cz)*n[2])>0;
       const V=(k,y,o=0)=>[k?a[0]+n[0]*o:c[0]+n[0]*o,y,k?a[1]+n[2]*o:c[1]+n[2]*o]; // k=0 is on the left for someone who looks at the wall

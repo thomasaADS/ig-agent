@@ -13,3 +13,7 @@
 - Streets, buildings, shops and parks: © OpenStreetMap contributors (ODbL), as vector tiles from OpenFreeMap with the OpenMapTiles schema.
 - Street search: Photon by komoot and Nominatim, both on OpenStreetMap data.
 - `places.json`: city names and positions from GeoNames, CC BY 4.0.
+
+# Cars
+
+- `concept.glb`: made from "Car Concept" by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH (Khronos glTF sample assets), itself based on a public domain model by Unity Fan, CC BY 4.0. Changes: fewer triangles, flat colours in place of textures, interior details, licence plate and logos removed.
