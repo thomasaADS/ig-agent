@@ -344,7 +344,7 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {cityKit,makeCity,PATH} from './city.js';
 import {makeTape,makeFilm,around} from './replay.js';
-import {joke,speak} from './jokes.js';
+import {joke} from './jokes.js';
 import {makeVoice} from './voice.js';
 import {makeRide} from './ride.js';
 import {makeTracks,TRACKS,trackOf,swell,swellAt} from './tracks.js';
@@ -797,7 +797,7 @@ function shot(){const items=[],put=(o,g,m,more)=>items.push([idOf(o),g,m.positio
 const keep=(score,o,name)=>tape.mark({score,x:o.x,y:o.y||0,z:o.z,name},shot);
 /* jokes: what we shout, or what name shouts at us */
 let jokeT=0,joked=0;
-function laugh(kind,name,wait=1.5){if(mode!=='play'||time-joked<wait)return;joked=time;const l=window.Lang.code,line=joke(l,kind),b=$('joke');b.children[0].textContent=name||'';b.children[1].textContent=line;b.classList.toggle('them',!!name);b.classList.toggle('low',!!S.duel);b.classList.remove('on');void b.offsetWidth;b.classList.add('on');jokeT=1.7;if(kind==='pass')sfx.honk();if(!save.mute)speak(l,line)}
+function laugh(kind,name,wait=1.5){if(mode!=='play'||time-joked<wait)return;joked=time;const l=window.Lang.code,line=joke(l,kind),b=$('joke');b.children[0].textContent=name||'';b.children[1].textContent=line;b.classList.toggle('them',!!name);b.classList.toggle('low',!!S.duel);b.classList.remove('on');void b.offsetWidth;b.classList.add('on');jokeT=1.7;if(kind==='pass')sfx.honk();}
 function blast(e,n=26){crash.bang(e.x,e.y+.8,e.z,n>40?1.6:.55,e.y<3);shake=Math.max(shake,.35)}
 /* a rival or a truck becomes a wreck; fire: it blows up as well */
 const sea1=makeRide({scene,curved,canvas,spot,build,paint,grit:(x,z,n,k)=>grit(x,z,n,k),lens:$('lens')}),myPlume=sea1.plume();me.add(myPlume.G);let crest=0,surge=0,slap=0;
