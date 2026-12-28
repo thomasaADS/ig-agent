@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מרדף השקיעה: משחק מרוצים וקרבות בדפדפן</title>
+<meta name="description" content="משחק תלת-ממד חינמי שנפתח ישר בדפדפן, בטלפון ובמחשב. מרוצים, קרבות חיילים, סיפור ועד 8 חברים בחדר. ככה משחקים.">
+<link rel="canonical" href="https://itay777.com/start">
+<meta property="og:title" content="מרדף השקיעה">
+<meta property="og:description" content="מרוצים וקרבות בתלת-ממד, ישר בדפדפן. עד 8 חברים בחדר.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://itay777.com/start">
+<meta property="og:image" content="https://itay777.com/og/coast-1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111b24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111b24'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23ffc02e'/%3E%3Cpath d='M4 19h24v3H4zM7 24h18v2H7z' fill='%23111b24'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Karantina:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#111b24;--deck:#1b2a36;--ink:#f6f3ec;--dim:#b9c3c9;--gold:#ffc02e;--edge:#c98a08}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:400 18px/1.6 Assistant,system-ui,sans-serif}
+h1,h2,h3{font-family:Karantina,Impact,sans-serif;font-weight:700;line-height:.95;margin:0;text-wrap:balance}
+h2{font-size:clamp(42px,6vw,68px)}h3{font-size:36px}p{margin:0;max-width:56ch}
+img{display:block;width:100%;height:auto}
+a{color:inherit}:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:8px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.go{display:inline-block;background:var(--gold);color:var(--night);font-weight:800;font-size:21px;line-height:1.2;text-decoration:none;padding:16px 34px;border-radius:14px;box-shadow:0 5px 0 var(--edge)}
+.go:hover{background:#ffcd57}.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+header{position:relative;min-height:min(100svh,860px);display:grid;align-items:end;isolation:isolate}
+header picture,header picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#111b2459,#111b2400 25%,#111b2400 42%,#111b24d9 82%,var(--night))}
+header .wrap{padding:0 0 56px}
+h1{font-size:clamp(76px,10vw,136px);line-height:.82;text-shadow:0 3px 22px #111b24a6}
+header p{max-width:30ch;font-size:clamp(19px,2.2vw,23px);margin:18px 0 26px;font-weight:600;text-shadow:0 1px 10px #111b24}
+.under{display:block;margin-top:16px;color:var(--ink);font-size:16px}
+#lang{position:absolute;top:18px;inset-inline-end:20px;z-index:2;background:var(--night);color:var(--ink);border:0;border-radius:11px;font:600 16px Assistant,sans-serif;padding:11px 17px;min-height:44px;cursor:pointer}
+section{padding:72px 0}
+.lead{font-size:20px;color:var(--dim);margin-top:16px}
+.mode{display:grid;grid-template-columns:1.25fr 1fr;gap:44px;align-items:center;margin-top:52px}
+.mode:nth-of-type(even){grid-template-columns:1fr 1.25fr}.mode:nth-of-type(even) img{order:2}
+.mode img{border-radius:16px;aspect-ratio:16/9;object-fit:cover}
+.mode p{color:var(--dim);margin-top:12px}
+.how{background:var(--deck)}
+ol{list-style:none;counter-reset:n;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+ol li{counter-increment:n}ol li::before{content:counter(n);display:block;font:700 72px/.8 Karantina,Impact,sans-serif;color:var(--gold);margin-bottom:12px}
+ol p,.keys p{color:var(--dim)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:64px;padding-top:44px;border-top:1px solid #34495a}
+.keys p{margin:10px 0 18px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:center;font-size:17px}
+dt{direction:ltr;text-align:end}[dir=ltr] dt{text-align:start}dd{margin:0}
+kbd{font:600 15px/1 Assistant,sans-serif;display:inline-block;background:var(--night);border-radius:7px;padding:8px 11px;box-shadow:0 2px 0 #0a1117}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:264px;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:36px max(20px,calc(50% - 560px)) 14px;scrollbar-color:#3d5365 transparent}
+.row figure{margin:0;scroll-snap-align:center}.row img{border-radius:12px;aspect-ratio:3/2;object-fit:cover}.row figcaption{margin-top:9px;font-weight:600}
+ul{padding:0;margin:32px 0 0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:26px 48px}
+li b{display:block;font-weight:800;font-size:20px}li span{color:var(--dim)}
+details{border-bottom:1px solid #2b3d4b}summary{cursor:pointer;font-weight:800;font-size:20px;padding:19px 0}details p{padding:0 0 22px;color:var(--dim)}
+.end{text-align:center;padding:40px 0 110px}.end h2{margin-bottom:30px}
+#bar{display:none}
+@media(max-width:800px){
+ section{padding:54px 0}.mode,.mode:nth-of-type(even){grid-template-columns:1fr;gap:18px;margin-top:42px}.mode:nth-of-type(even) img{order:0}
+ ol,.keys,ul{grid-template-columns:1fr;gap:30px}.keys{margin-top:44px}
+ #bar{display:block;position:fixed;inset:auto 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:var(--night);transform:translateY(110%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:5}
+ #bar.on{transform:none;visibility:visible}#bar .go{display:block;text-align:center}
+}
+@media(max-width:700px){header picture,header picture img{height:72%}header::after{background:linear-gradient(#111b2400 40%,var(--night) 72%)}header p{max-width:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <button id="lang" type="button" lang="en">English</button>
+  <picture><source media="(max-width:700px)" srcset="/start/hero-s.webp"><img src="/start/hero.webp" alt="" fetchpriority="high"></picture>
+  <div class="wrap">
+    <h1 data-en="Sunset Chase">מרדף השקיעה</h1>
+    <p data-en="Race, shoot and take down bosses in 3D, right in your browser. Alone or with up to 8 friends in a room.">נוהגים, יורים ומפילים בוסים בתלת-ממד, ישר בדפדפן. לבד או עד 8 חברים בחדר.</p>
+    <a class="go" href="/play" data-en="Play now">לשחק עכשיו</a>
+    <span class="under" data-en="Free, on phone and computer. Nothing to install.">חינם, בטלפון ובמחשב. בלי להתקין כלום.</span>
+  </div>
+</header>
+<main>
+<section><div class="wrap">
+  <h2 data-en="Four ways to play">ארבע דרכים לשחק</h2>
+  <article class="mode"><img src="/start/race.webp" width="1200" height="675" loading="lazy" alt="באגי בתחילת מסלול עפר בקניון" data-alt="A buggy at the start of a canyon dirt track"><div>
+    <h3 data-en="Race">מרוץ</h3><p data-en="Start behind 11 rivals. Pass them or blow them up, then beat the boss. You can also race down a real street: type a street and a city and the game builds it.">מתחילים מאחורי 11 יריבים. עוקפים או מפוצצים אותם, ואז מנצחים את הבוס. אפשר גם לנסוע ברחוב אמיתי: כותבים רחוב ועיר, והמשחק בונה אותו.</p></div></article>
+  <article class="mode"><img src="/assets/ui/tale0.webp" width="1000" height="755" loading="lazy" alt="הברון גונב את השקיעה" data-alt="The Baron steals the sunset"><div>
+    <h3 data-en="Story">סיפור</h3><p data-en="Baron Eclipse stole the sunset and broke it into seven shards. Drivers win them back over seven chapters. Soldiers free five places on foot, each with its own enemy commander.">הברון ליקוי גנב את השקיעה ושבר אותה לשבעה רסיסים. הנהגים מחזירים אותם בשבעה פרקים. החיילים משחררים חמישה מקומות ברגל, ובכל אחד מחכה מפקד אויב.</p></div></article>
+  <article class="mode"><img src="/start/arena.webp" width="1200" height="698" loading="lazy" alt="חייל מול מפקד אויב בעיירת המדבר" data-alt="A soldier facing an enemy commander in the desert town"><div>
+    <h3 data-en="Arena">זירה</h3><p data-en="Two teams, 8 against 8: capture the flag, hold the zone or destroy the reactor. Fight on foot, in cars, on jet skis or in jets. Bots fill the empty places.">שתי קבוצות, 8 נגד 8: תפיסת הדגל, שליטה באזור או השמדת הכור. נלחמים ברגל, ברכבים, באופנועי ים או במטוסים. בוטים ממלאים מקומות פנויים.</p></div></article>
+  <article class="mode"><img src="/start/neon.webp" width="1200" height="675" loading="lazy" alt="מרוץ בעיר ניאון בגשם" data-alt="Racing through a neon city in the rain"><div>
+    <h3 data-en="With friends">עם חברים</h3><p data-en="Open a race, send the invitation on WhatsApp, and up to 8 of you drive the same road at the same time. You can talk to each other during the game too.">פותחים מרוץ, שולחים הזמנה בוואטסאפ, ועד 8 חברים נוסעים באותו כביש באותו זמן. אפשר גם לדבר אחד עם השני תוך כדי משחק.</p></div></article>
+</div></section>
+
+<section class="how" id="how"><div class="wrap">
+  <h2 data-en="How to play">איך משחקים</h2>
+  <ol>
+    <li><h3 data-en="Choose">בוחרים</h3><p data-en="Map, vehicle and weapon, from the main menu. On your first time, just press Start race.">מפה, רכב ונשק בתפריט הראשי. בפעם הראשונה אפשר פשוט ללחוץ "צא למרוץ".</p></li>
+    <li><h3 data-en="Drive and shoot">נוהגים ויורים</h3><p data-en="Collect coins, dodge missiles and use turbo to ram rivals off the road.">אוספים מטבעות, מתחמקים מטילים ודורסים יריבים עם הטורבו.</p></li>
+    <li><h3 data-en="Upgrade">משדרגים</h3><p data-en="Spend your coins in the garage on a stronger gun, armor, turbo and a coin magnet.">במוסך הופכים את המטבעות לתותח חזק יותר, שריון, טורבו ומגנט למטבעות.</p></li>
+  </ol>
+  <div class="keys">
+    <div><h3 data-en="Driving">נהיגה</h3><p data-en="On a phone: drag to steer, hold the fire button to shoot.">בטלפון: גוררים כדי לפנות, ומחזיקים את כפתור הירי כדי לירות.</p>
+      <dl><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd data-en="Steer (or arrows)">היגוי (או חיצים)</dd><dt><kbd>Space</kbd></dt><dd data-en="Fire">ירי</dd><dt><kbd>F</kbd></dt><dd data-en="Special weapon">נשק מיוחד</dd><dt><kbd>Shift</kbd></dt><dd data-en="Turbo">טורבו</dd><dt><kbd>E</kbd></dt><dd data-en="Skill">סקיל</dd><dt><kbd>S</kbd></dt><dd data-en="Brake">ברקס</dd></dl></div>
+    <div><h3 data-en="Soldier">חייל</h3><p data-en="On a phone: left thumb walks, the right side looks around, hold the fire button to shoot.">בטלפון: אגודל שמאל הולך, צד ימין מסתכל, וכפתור הירי יורה.</p>
+      <dl><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd data-en="Walk">הליכה</dd><dt><kbd data-en="Mouse">עכבר</kbd></dt><dd data-en="Aim and fire, right button for the scope">כיוון וירי, כפתור ימני לכוונת</dd><dt><kbd>Space</kbd></dt><dd data-en="Jump">קפיצה</dd><dt><kbd>C</kbd></dt><dd data-en="Crouch">כריעה</dd><dt><kbd>Z</kbd></dt><dd data-en="Crawl">זחילה</dd><dt><kbd>F</kbd></dt><dd data-en="Special weapon">נשק מיוחד</dd></dl></div>
+    <div><h3 data-en="Flying">טיסה</h3><p data-en="On a phone: drag up, down and sideways to fly. Go through the rings.">בטלפון: גוררים למעלה, למטה ולצדדים כדי לטוס. עוברים דרך הטבעות.</p>
+      <dl><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd data-en="Fly (or arrows)">טיסה (או חיצים)</dd><dt><kbd>Space</kbd></dt><dd data-en="Fire">ירי</dd><dt><kbd>F</kbd></dt><dd data-en="Special weapon">נשק מיוחד</dd><dt><kbd>Shift</kbd></dt><dd data-en="Turbo">טורבו</dd><dt><kbd>E</kbd></dt><dd data-en="Skill">סקיל</dd><dt><kbd>X</kbd></dt><dd data-en="Brake">ברקס</dd></dl></div>
+  </div>
+</div></section>
+
+<section><div class="wrap"><h2 data-en="Where you'll drive">איפה נוסעים</h2></div>
+  <div class="row" tabindex="0" role="group" aria-label="מפות" data-label="Maps">
+    <figure><img src="/assets/ui/w-coast.webp" loading="lazy" alt=""><figcaption data-en="Sunset Coast">חוף השקיעה</figcaption></figure>
+    <figure><img src="/assets/ui/w-neon.webp" loading="lazy" alt=""><figcaption data-en="Neon city">עיר הניאון</figcaption></figure>
+    <figure><img src="/assets/ui/w-jungle.webp" loading="lazy" alt=""><figcaption data-en="Lost temple">המקדש האבוד</figcaption></figure>
+    <figure><img src="/assets/ui/w-sea.webp" loading="lazy" alt=""><figcaption data-en="Open sea">לב ים</figcaption></figure>
+    <figure><img src="/assets/ui/w-air.webp" loading="lazy" alt=""><figcaption data-en="The sky">השמיים</figcaption></figure>
+    <figure><img src="/assets/ui/w-ice.webp" loading="lazy" alt=""><figcaption data-en="Frozen lake">אגם קפוא</figcaption></figure>
+    <figure><img src="/assets/ui/w-lava.webp" loading="lazy" alt=""><figcaption data-en="Volcano">הר געש</figcaption></figure>
+    <figure><img src="/assets/ui/w-space.webp" loading="lazy" alt=""><figcaption data-en="Neon highway in space">כביש ניאון בחלל</figcaption></figure>
+    <figure><img src="/assets/ui/w-dirt.webp" loading="lazy" alt=""><figcaption data-en="Canyon rally">ראלי בקניון</figcaption></figure>
+  </div>
+</section>
+
+<section><div class="wrap">
+  <h2 data-en="Tips for your first win">טיפים לניצחון הראשון</h2>
+  <ul>
+    <li><b data-en="Save turbo for the pack">טורבו שומרים לפקק</b><span data-en="Turbo knocks rivals over, so use it when a few are in front of you.">הטורבו דורס יריבים, אז משתמשים בו כשיש כמה מהם לפניכם.</span></li>
+    <li><b data-en="Missile on your tail? Swerve">טיל אחריכם? סטייה חדה</b><span data-en="A sharp move to the side at the last moment makes it miss.">תזוזה חדה הצידה ברגע האחרון, והוא מפספס.</span></li>
+    <li><b data-en="Get off the red line">בורחים מהפס האדום</b><span data-en="With some bosses, a red line on the road shows where the next attack lands.">אצל חלק מהבוסים, פס אדום על הדרך מראה איפה תהיה המתקפה הבאה.</span></li>
+    <li><b data-en="Buttons in the way? Move them">הכפתורים מפריעים?</b><span data-en="In Controls you can change their size, their side and every key.">בהגדרות אפשר לשנות את הגודל, את הצד ואת כל המקשים.</span></li>
+  </ul>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <h2 style="margin-bottom:20px" data-en="Questions">שאלות</h2>
+  <details><summary data-en="Does it cost anything?">זה עולה כסף?</summary><p data-en="No. The coins in the game are earned by playing. They can't be bought and aren't worth money.">לא. את המטבעות במשחק מרוויחים כשמשחקים. אי אפשר לקנות אותם, והם לא שווים כסף.</p></details>
+  <details><summary data-en="Do I need to sign up?">צריך להירשם?</summary><p data-en="No. You only choose a nickname to race friends or get on the leaderboard. Your progress is kept in the browser you play in.">לא. בוחרים רק כינוי כדי לשחק עם חברים או להיכנס לטבלת השיאים. ההתקדמות נשמרת בדפדפן שבו שיחקתם.</p></details>
+  <details><summary data-en="How do I play with a friend?">איך משחקים עם חבר?</summary><p data-en="Press Race a friend, open a new race and send the invitation. When your friend opens the link they join your room.">לוחצים "מרוץ מול חבר", פותחים מרוץ חדש ושולחים את ההזמנה. החבר פותח את הקישור ונכנס לחדר שלכם.</p></details>
+  <details><summary data-en="It runs slowly. What can I do?">המשחק נתקע. מה עושים?</summary><p data-en="Open Controls and set Graphics to Fast.">פותחים "כפתורים והגדרות" ומעבירים את הגרפיקה ל"מהירה".</p></details>
+</div></section>
+<div class="wrap end"><h2 data-en="The sunset won't win itself back">השקיעה לא תחזור לבד</h2><a class="go" href="/play" data-en="Play now">לשחק עכשיו</a></div>
+</main>
+<div id="bar"><a class="go" href="/play" data-en="Play now">לשחק עכשיו</a></div>
+<script>
+const $=q=>[...document.querySelectorAll(q)],q=new URLSearchParams(location.search),he=new Map($('[data-en]').map(e=>[e,e.textContent])),title=document.title;
+function show(l){const en=l==='en';document.documentElement.lang=l;document.documentElement.dir=en?'ltr':'rtl';
+  for(const [e,t] of he)e.textContent=en?e.dataset.en:t;
+  for(const e of $('[data-alt]')){e.dataset.he??=e.alt;e.alt=en?e.dataset.alt:e.dataset.he}
+  for(const e of $('[data-label]')){e.dataset.he??=e.getAttribute('aria-label');e.setAttribute('aria-label',en?e.dataset.label:e.dataset.he)}
+  document.title=en?'Sunset Chase: a racing and shooting game in your browser':title;
+  const b=document.getElementById('lang');b.textContent=en?'עברית':'English';b.lang=en?'he':'en';b.onclick=()=>show(en?'he':'en');
+  // the game opens in the same language, and campaign tags travel along
+  const to=new URLSearchParams(q);to.set('lang',l);for(const a of $('a.go'))a.href='/play?'+to}
+show(q.get('lang')==='en'?'en':'he');
+new IntersectionObserver(([e])=>document.getElementById('bar').classList.toggle('on',!e.isIntersecting)).observe(document.querySelector('header .go'));
+window.va=window.va||function(...a){(window.vaq=window.vaq||[]).push(a)};
+for(const a of $('a.go'))a.addEventListener('click',()=>va('event',{name:'landing_play',data:{source:(q.get('utm_source')||'direct').slice(0,40)}}));
+if(/^https/.test(location.protocol)){const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.append(s)}
+</script>
+</body>
+</html>
