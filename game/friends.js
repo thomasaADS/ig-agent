@@ -36,6 +36,8 @@ export function standings(members,myId,myDist,mode){
 /* what stands next to a name in a race against the clock */
 export const score=(m,mode)=>mode==='ko'?m.kos+' KO':mode==='last'?'♥'.repeat(Math.max(0,LIVES-m.lost))||'✕':String(m.pts);
 /* Who has to pay for the bet, once the race is over: null while it is open. */
-export function payer(v){if(!v.stake||v.on)return null;const all=standings(v.members,undefined,undefined,v.played).filter(m=>v.stake.ids.includes(m.id));return all.length>1&&all.some(m=>m.end)?all.at(v.stake.who==='first'?0:-1):null}
+export function payer(v){if(!v.stake||v.on)return null;
+  if(v.cup){const all=v.cup.done?v.cup.rows.filter(m=>v.stake.ids.includes(m.id)):[];return all.length>1&&all[0].sum?all.at(v.stake.who==='first'?0:-1):null} // in a series the final table decides
+  const all=standings(v.members,undefined,undefined,v.played).filter(m=>v.stake.ids.includes(m.id));return all.length>1&&all.some(m=>m.end)?all.at(v.stake.who==='first'?0:-1):null}
 export const clock=ms=>{const s=ms/1000;return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')};
 export function seeded(n){return()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
