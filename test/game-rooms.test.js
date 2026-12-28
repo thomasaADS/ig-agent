@@ -142,3 +142,38 @@ test('voice greetings reach only the one they are for', () => {
   assert.equal(apply(r, 'a', { ...sig, sdp: 'x'.repeat(9001) }, T + 90), false); const other = structuredClone(r); merge(r, other); assert.equal(r.sigs.length, 1);
   tidy(r, T + 60000); assert.equal(r.sigs.length, 0); apply(r, 'a', { t: 'voice', on: '' }, T + 100); assert.equal(view(r, T + 110).members.find(m => m.id === 'a')?.voice, '');
 });
+
+/* one race of a series: speeds by player; 0 gives up */
+function drive(r, speeds, t0) {
+  apply(r, 'a', { t: 'start' }, t0); const go = r.startAt; let t = go;
+  for (const [id, v] of Object.entries(speeds)) if (!v) apply(r, id, { t: 'out', race: r.race }, go + 1000);
+  for (let s = 1000; s <= 90000 && running(r, t = go + s); s += 1000) for (const [id, v] of Object.entries(speeds)) if (v) apply(r, id, { t: 'pos', race: r.race, d: s / 1000 * v, x: 0, v }, t);
+  return t;
+}
+
+test('a series is three races, points add up, and the final table settles the bet', () => {
+  const r = pair(); join(r, 'c', me('Noa'), T + 20); assert.throws(() => apply(r, 'b', { t: 'series', on: true }, T + 30), No);
+  apply(r, 'a', { t: 'series', on: true }, T + 30); apply(r, 'a', { t: 'bet', bet: { what: 'meal', who: 'last' } }, T + 31); apply(r, 'b', { t: 'deal', rev: r.betRev, yes: true }, T + 32);
+  let t = drive(r, { a: 45, b: 41, c: 38 }, T + 100), v = view(r, t);
+  assert.deepEqual([v.cup.n, v.cup.done, v.cup.rows.map(x => [x.id, x.sum])], [1, false, [['a', 10], ['b', 6], ['c', 4]]]); assert.equal(payer(v), null); // not decided yet
+  assert.equal(apply(r, 'c', { t: 'bet', bet: { what: 'song' } }, t), false); assert.equal(apply(r, 'c', { t: 'deal', rev: r.betRev, yes: true }, t), false); // the bet stands for the whole series
+  t = drive(r, { a: 0, b: 45, c: 41 }, t + 100); assert.deepEqual(view(r, t).cup.rows.map(x => [x.id, x.races]), [['b', [6, 10]], ['a', [10, 0]], ['c', [4, 6]]]);
+  apply(r, 'a', { t: 'start' }, t + 100); assert.deepEqual([view(r, t + 200).cup.n, view(r, t + 200).cup.rows[0].sum], [3, 16]); // while driving: the points so far
+  apply(r, 'a', { t: 'out', race: 3 }, t + 200); apply(r, 'b', { t: 'out', race: 3 }, t + 200); const go = r.startAt; for (let s = 1000; s <= 70000; s += 1000) for (const id of ['a', 'b']) apply(r, id, { t: 'hi' }, go + s), apply(r, 'c', { t: 'pos', race: 3, d: s / 1000 * 45, x: 0, v: 45 }, go + s);
+  t = go + 70000; v = view(r, t); assert.equal(v.cup.done, true); assert.deepEqual(v.cup.rows.map(x => [x.name, x.sum]), [['Noa', 20], ['Ben', 16], ['Dana', 10]]);
+  assert.equal(payer(v).name, 'Dana'); // Noa won, but was not in the bet
+  const later = t + 100e3; for (const id of ['a', 'b']) apply(r, id, { t: 'hi' }, later); tidy(r, later); assert.deepEqual(view(r, later).cup.rows.map(x => x.sum), [20, 16, 10]); // the winner has gone, the table stays
+  apply(r, 'a', { t: 'start' }, later + 10); assert.deepEqual([r.race, view(r, later + 20).cup.n, view(r, later + 20).cup.rows.every(x => !x.sum)], [4, 1, true]); // a new series
+});
+
+test('going back to one race ends the series and its bet, and two servers agree on the table', () => {
+  const r = pair(); apply(r, 'a', { t: 'series', on: true }, T + 30); apply(r, 'a', { t: 'bet', bet: { what: 'meal' } }, T + 31); apply(r, 'b', { t: 'deal', rev: r.betRev, yes: true }, T + 32);
+  let t = drive(r, { a: 45, b: 41 }, T + 100); const old = structuredClone(r); t = drive(r, { a: 41, b: 45 }, t + 100); merge(old, structuredClone(r)); assert.deepEqual(view(old, t).cup, view(r, t).cup); assert.deepEqual(old.cup.log, [{ a: 10, b: 6 }]);
+  apply(r, 'a', { t: 'series', on: false }, t); assert.deepEqual([view(r, t).cup, r.stake], [null, null]); apply(r, 'a', { t: 'start' }, t + 10); assert.equal(r.cup, null);
+});
+
+test('the last one standing gets the points, also when the other one is gone', () => {
+  const r = pair(); apply(r, 'a', { t: 'series', on: true }, T + 30); apply(r, 'a', { t: 'mode', mode: 'last' }, T + 31); apply(r, 'a', { t: 'start' }, T + 100); const go = r.startAt;
+  for (const id of ['a', 'b']) apply(r, id, { t: 'pos', race: 1, d: 40, x: 0, v: 40 }, go + 2000); for (let i = 0; i < 2; i++) apply(r, 'a', { t: 'wreck', race: 1, by: '' }, go + 3000 + i * 2000);
+  apply(r, 'a', { t: 'hi' }, go + 20000); assert.deepEqual(view(r, go + 20000).cup.rows.map(x => [x.id, x.sum]), [['a', 10], ['b', 0]]);
+});
