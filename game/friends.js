@@ -6,18 +6,18 @@ function tabKey(){ // one player per tab, kept over a refresh
   if(!/^[0-9a-f-]{36}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');try{sessionStorage.setItem('sunset-tab',k)}catch{}}
   return k}
 export function makeFriends({onRoom,onNo,onLink,onSig=()=>{},onSnd=()=>{},onPit=()=>{}}){
-  let ws=null,code='',about=null,place=null,open1='',wanted=false,tries=0,retry=0,ahead=null,sent=0,hello=0;
+  let ws=null,code='',about=null,place=null,open1='',extra={},wanted=false,tries=0,retry=0,ahead=null,sent=0,hello=0;
   const F={id:'',room:null,get code(){return code},get in(){return wanted},
     now:()=>Date.now()+(ahead??0),
     /* open: no code, but any open room of that arena */
-    enter(c,who,where,kind=''){F.leave();code=c||'';about=who;place=where;open1=kind;wanted=true;tries=0;ahead=null;open()},
+    enter(c,who,where,kind='',more={}){F.leave();extra=more;code=c||'';about=who;place=where;open1=kind;wanted=true;tries=0;ahead=null;open()},
     leave(){if(wanted)F.send({t:'bye'});wanted=false;clearTimeout(retry);clearInterval(hello);const old=ws;ws=null;old?.close();code='';F.room=null;F.id=''},
     send(m){if(ws?.readyState===1&&F.id)ws.send(JSON.stringify(m))},
     me(who){about=who;F.send({t:'me',...who})},
     pos(p){const t=performance.now();if(t-sent<EVERY)return;sent=t;F.send({t:'pos',...p})}};
   function open(){
     const mine=ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/ws');
-    mine.onopen=()=>mine.send(JSON.stringify({t:'join',key:tabKey(),code,place,open:open1,...about}));
+    mine.onopen=()=>mine.send(JSON.stringify({t:'join',key:tabKey(),code,place,open:open1,...extra,...about}));
     mine.onmessage=e=>{if(mine!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}
       if(m.t==='you'){F.id=m.id;code=m.code;tries=0;clearInterval(hello);hello=setInterval(()=>F.send({t:'hi'}),3000);onLink(true)}
       else if(m.t==='room'){const a=m.now-Date.now();ahead=ahead===null||Math.abs(a-ahead)>4000?a:Math.max(ahead-.05,a);F.room=m;onRoom(m)} // the quickest message tells the time best
@@ -29,6 +29,10 @@ export function makeFriends({onRoom,onNo,onLink,onSig=()=>{},onSnd=()=>{},onPit=
       onLink(false);retry=setTimeout(open,Math.min(8000,400*2**tries++))};
   }
   return F}
+/* the open rooms there are now */
+export const openRooms=()=>new Promise((ok,no)=>{const ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/ws'),late=setTimeout(()=>{ws.close();no(new Error('late'))},6000);
+  ws.onopen=()=>ws.send(JSON.stringify({t:'list'}));ws.onerror=()=>{clearTimeout(late);no(new Error('no line'))};
+  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.t==='rooms'){clearTimeout(late);ws.close();ok(m.list)}}catch{}}});
 /* First to last: who finished, by time; who is driving, by distance; who gave up. Races against the clock go by what was
    collected: takedowns, coins or points. In 'last' whoever still drives is in front, then whoever lasted longest. */
 export const TIMED=['ko','coins','stunt','last','pit'],LIVES=3;

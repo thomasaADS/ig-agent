@@ -1,4 +1,5 @@
-/* Voice chat between the friends in a room: straight from player to player (WebRTC), at most four, so three lines each.
+/* Voice chat between the friends in a room: straight from player to player (WebRTC), at most eight, so seven lines each. In a game of
+   teams only the own team is in the call.
    The room only passes on the greetings. The one with the smaller id calls, and calls again when a line drops.
    Some networks (many mobile ones) let no direct line through: then the sound goes by way of the room's server, in small
    pieces and only while somebody speaks, until a direct line is there. */
@@ -24,7 +25,7 @@ export function makeVoice({send,me,context,onChange,onLevel}){
     stop(){starting=false;if(key){key='';send({t:'voice',on:''})}clearInterval(timer);for(const id of [...lines.keys()])hang(id);for(const [id,p] of peers)if(p.talks)onLevel(id,false,false);peers.clear();relay.close();mic?.getTracks().forEach(t=>t.stop());mic=null;ear?.close();ear=null;talking=false;onLevel('',false,false);onChange()},
     mute(m=!muted){muted=m;mic?.getAudioTracks().forEach(t=>{t.enabled=!m});onChange()},
     room(v){room=v;if(!key)return;const mine=v.members.find(m=>m.id===me());if(mine&&mine.voice!==key)V.hello();
-      const there=new Map(v.members.filter(m=>m.id!==me()&&m.voice&&m.here).map(m=>[m.id,m.voice]));
+      const split=v.mode==='pit'&&v.task&&v.task!=='free',there=new Map(v.members.filter(m=>m.id!==me()&&m.voice&&m.here&&(!split||m.team===mine?.team)).map(m=>[m.id,m.voice]));
       for(const [id,p] of peers)if(there.get(id)!==p.key){if(p.talks)onLevel(id,false,false);relay.drop(id);peers.delete(id)}
       for(const [id,k] of there)if(!peers.has(id))peers.set(id,{key:k,t:Date.now(),calls:0,heard:0,last:0,talks:false});
       for(const [id,l] of lines)if(there.get(id)!==l.key)hang(id);

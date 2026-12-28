@@ -2,7 +2,8 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { getCache } from '@vercel/functions';
-import { MAX, No, PITS, apply, auto, cleanCode, join, memberId, merge, newCode, newRoom, pitTo, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
+import { No, PITS, apply, auto, cleanCode, hostOf, join, memberId, merge, newCode, newRoom, pitTo, placesIn, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
+import { TASKS } from '../pit.js';
 
 const rooms = new Map(); // code -> { room, socks: Map(socket -> member id), busy, next, active }
 const IDLE = 12 * 60e3, name = code => `race-room-${process.env.VERCEL_ENV || 'dev'}-${code}`;
@@ -60,29 +61,32 @@ function tick() {
     if (beat % 4 === 0 && auto(box.room, [...box.socks.values()], now)) { tell(box); box.next = 0; }
     const on = running(box.room, now);
     if (now >= box.next) { box.next = now + (on || now < box.room.startAt + 1000 ? 900 : 1500); sync(box); }
-    if (on || beat % 8 === 0) tell(box);
+    if (on && (box.room.played !== 'pit' || beat % 4 === 0) || beat % 8 === 0) tell(box); // an arena sends its own pictures
     if (beat % 2 === 0) farSound(box, now);
     if (on) box.active = now; else if (now - box.active > IDLE) for (const ws of box.socks.keys()) { send(ws, { t: 'no', why: 'idle' }); ws.close(); }
   }
   if (!rooms.size) { clearInterval(timer); timer = undefined; }
 }
 
-/* Open rooms with a free place, one short list for each arena, shared by all instances. */
-const openName = kind => `race-open-${process.env.VERCEL_ENV || 'dev'}-${kind}`, people = (room, now) => Object.values(room.members).filter(m => !m.left && now - m.seen < 9000).length;
-const openList = async kind => { try { const l = await cache().get(openName(kind)); return Array.isArray(l) ? l : []; } catch (e) { console.error('open rooms failed', e); return []; } };
+/* Open rooms, one short list shared by all instances. */
+const openName = `race-open-${process.env.VERCEL_ENV || 'dev'}-rooms`, people = (room, now) => Object.values(room.members).filter(m => !m.left && now - m.seen < 9000).length;
+const openList = async () => { try { const l = await cache().get(openName); return Array.isArray(l) ? l : []; } catch (e) { console.error('open rooms failed', e); return []; } };
+const card = (room, now) => { const host = room.members[hostOf(room, now)]; return { code: room.code, n: people(room, now), max: placesIn(room), kind: room.open, task: room.task, bots: room.bots !== false, by: host?.name || '', on: running(room, now), at: now }; };
+/* every open room with somebody in it, the fullest first */
+async function openRooms(now) {
+  const near = [...rooms.values()].filter(b => b.room.open).map(b => card(b.room, now)), known = new Set(near.map(r => r.code));
+  return [...near, ...(await openList()).filter(r => !known.has(r.code) && now - r.at < 12000)].filter(r => r.n > 0).sort((a, b) => b.n - a.n);
+}
 async function offer(room, now) {
-  try { const list = (await openList(room.open)).filter(r => r.code !== room.code && now - r.at < 12000); await cache().set(openName(room.open), [...list, { code: room.code, n: people(room, now), at: now }].slice(-40), { ttl: 60 }); }
+  try { const list = (await openList()).filter(r => r.code !== room.code && now - r.at < 12000); await cache().set(openName, [...list, card(room, now)].slice(-40), { ttl: 60 }); }
   catch (e) { console.error('open rooms failed', e); }
 }
 /* the fullest room that still has a place; undefined: open a new one */
-async function findOpen(kind, now) {
-  const near = [...rooms.values()].filter(b => b.room.open === kind).map(b => ({ code: b.room.code, n: people(b.room, now) })), known = new Set(near.map(r => r.code));
-  return [...near, ...(await openList(kind)).filter(r => !known.has(r.code) && now - r.at < 12000)].filter(r => r.n > 0 && r.n < MAX).sort((a, b) => b.n - a.n)[0]?.code;
-}
+const findOpen = async (kind, task, bots, now) => (await openRooms(now)).find(r => r.kind === kind && r.task === task && r.bots === bots && r.n < r.max)?.code;
 
 async function enter(ws, msg) {
   const open = PITS.includes(msg.open) && !msg.code ? msg.open : '';
-  if (open) { const code = await findOpen(open, Date.now()); if (code) try { return await come(ws, { ...msg, code }); } catch (e) { if (!(e instanceof No)) throw e; } } // it has just filled up or closed
+  if (open && !msg.fresh) { const code = await findOpen(open, TASKS.includes(msg.task) ? msg.task : 'free', msg.bots !== false, Date.now()); if (code) try { return await come(ws, { ...msg, code }); } catch (e) { if (!(e instanceof No)) throw e; } } // it has just filled up or closed
   return come(ws, { ...msg, open });
 }
 async function come(ws, msg) {
@@ -92,7 +96,7 @@ async function come(ws, msg) {
   let box = rooms.get(code);
   if (!box) {
     const known = wanted ? await read(code) : null; if (wanted && !known) throw new No('no_room');
-    box = rooms.get(code) || { room: known ? { ...newRoom(code, null), ...known } : newRoom(code, msg.place, msg.open), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
+    box = rooms.get(code) || { room: known ? { ...newRoom(code, null), ...known } : newRoom(code, msg.place, msg.open, msg.task, msg.bots), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
     if (rooms.size > 400) throw new No('busy');
   }
   join(box.room, id, msg, Date.now()); rooms.set(code, box);
@@ -112,6 +116,7 @@ wss.on('connection', (ws, req) => {
     try {
       let msg; try { msg = JSON.parse(raw); } catch { return; } if (!msg || typeof msg !== 'object') return;
       if (msg.t === 'join') { if (!joining && !ws.box) { joining = true; try { await enter(ws, msg); } finally { joining = false; } } return; }
+      if (msg.t === 'list') { if (!ws.box) send(ws, { t: 'rooms', list: (await openRooms(now)).slice(0, 30).map(({ at, ...r }) => r) }); return; }
       const box = ws.box; if (!box || box.socks.get(ws) !== ws.member) return;
       if (msg.t === 'snd') { sound(box, ws.member, msg, now); return; }
       if (msg.t === 'pit') { const m = box.room.members[ws.member]; if (m) m.seen = m.pitAt = now; pit(box, ws.member, msg, now); return; }
