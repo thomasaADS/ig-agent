@@ -9,7 +9,9 @@ export const BOSS={
   ice:{id:'mammoth',name:'bMammoth',k:1.6,w:3.5,l:7.5,tall:12,y:0,from:-7,z:-24,sway:2.6,pace:.6,hp:1.25,acts:['wall','aim','charge','wall','fan'],col:'#7ff3ff',wreck:'#c9dcea',r:9.5},
   air:{id:'zeppelin',name:'bZeppelin',k:1.6,w:4.2,l:11,tall:11.8,y:0,from:14,z:-30,sway:2.8,pace:.5,hp:1.25,acts:['fan','aim','mines','fan','aim'],col:'#ff7a1c',wreck:'#5b1f2a'},
   lava:{id:'titan',name:'bTitan',k:1.4,w:4.4,l:4,tall:13.4,y:-1.2,from:-10,z:-21,sway:2.4,pace:.5,hp:1.35,acts:['rain','beam','aim','rain','fan'],col:'#ff8a1c',wreck:'#3a2a26'},
-  space:{id:'mothership',name:'bMother',k:1.35,w:5,l:6,tall:6.8,y:2.4,from:16,z:-25,sway:2.6,pace:.55,hp:1.5,acts:['beam','fan','aim','beam','mines'],col:'#ff4fd8',wreck:'#4a3a66'}};
+  space:{id:'mothership',name:'bMother',k:1.35,w:5,l:6,tall:6.8,y:2.4,from:16,z:-25,sway:2.6,pace:.55,hp:1.5,acts:['beam','fan','aim','beam','mines'],col:'#ff4fd8',wreck:'#4a3a66'},
+  jungle:{id:'dragon',name:'bDragon',k:1.65,w:4.4,l:6,tall:8.6,y:0,from:-9,z:-23,sway:2.6,pace:.7,hp:1.3,acts:['fan','charge','rain','aim','beam'],col:'#7dff4f',wreck:'#6d7466',r:8},
+  neon:{id:'mecha',name:'bMecha',k:1.4,w:4,l:3.4,tall:13.3,y:0,from:22,z:-23,sway:3.4,pace:.8,hp:1.4,acts:['aim','beam','fan','mines','beam'],col:'#ff2fa8',wreck:'#22304a'}};
 /* the chapters in order; every one ends with the boss of its world. mates: how many drivers stand between us and the boss */
 export const STORY=[{at:'coast',mates:4},{at:'dirt',mates:5},{at:'sea',mates:5},{at:'ice',mates:6},{at:'air',mates:6},{at:'lava',mates:7},{at:'space',mates:8}];
 export const starsFor=hits=>hits<2?3:hits<4?2:1;

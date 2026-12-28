@@ -10,10 +10,10 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://sunset-chase-game.vercel.app/">
-<meta property="og:image" content="https://sunset-chase-game.vercel.app/og.jpg">
+<meta property="og:image" content="https://sunset-chase-game.vercel.app/og/coast-1.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A teal race car on Fifth Avenue in New York, facing an attack helicopter">
+<meta property="og:image:alt" content="A teal race car on a coast road at sunset, facing an attack helicopter">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@600;800&family=Karantina:wght@700&family=Oswald:wght@700&family=Cairo:wght@600;800&display=swap">
@@ -757,10 +757,10 @@ for(let i=0;i<5;i++)prop(boat,rnd(-85,-34),0-i*48,rnd(1.1,1.7),rnd(0,6),-2.9,fal
 
 const tracks=makeTracks({kit,scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,cliffA,cliffB,stone,tufts,palms,boat,rolling,LEN,wet,uTide:seaTime,windowFont:'Karantina,Oswald,Impact,sans-serif'});
 const coinM=curved(Object.assign(metal.clone(),{emissive:new T.Color('#ff9414'),emissiveIntensity:0}));STAMP.coin={g:GEO.coin,mat:coinM};
-const worlds=makeWorlds({coinM,gl,kit,scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,cliffA,cliffB,stone,rolling,LEN,wx,sky,hazeU,night,sun,small:COARSE,leafy,boat});
+const worlds=makeWorlds({coinM,gl,kit,scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,cliffA,cliffB,stone,rolling,LEN,wx,sky,hazeU,night,sun,small:COARSE,leafy,boat,wet,glb:async id=>{gltf??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);kit[id]??=await gltf.loadAsync('assets/'+id+'.glb');return bake(id)}});
 /* rough: buggies and monster trucks drive here; up: how high we fly above the clouds, 0 to TOP */
-let track='';const TOP=6,flying1=()=>track==='air',rough=()=>track==='dirt'||track==='ice'||track==='lava',grav=()=>WORLDS[track]?.g||21,alt=()=>flying1()?S.h:0,atSea=()=>track==='sea',level=(x,z)=>atSea()?swellAt(x,z):0;
-for(const [k,g] of Object.entries(tracks.RAMP))GEO['ramp-'+k]=g;for(const [k,g] of Object.entries(worlds.RAMP))STAMP['ramp-'+k]={g,mat:k==='space'||k==='air'?worlds.glow:paint};STAMP.balloon={g:worlds.balloon,mat:paint};STAMP.meteor={g:worlds.meteor,mat:worlds.glow};for(const [i,c] of['#d92b20','#ffb319','#ffffff','#3c4a57'].entries())STAMP['ski'+i]={g:tracks.ski,mat:tracks.tintM(c)};STAMP.yacht0={g:tracks.yacht,mat:tracks.tintM('#f4f1ea')};
+let track='';const TOP=6,flying1=()=>track==='air',rough=()=>track==='dirt'||track==='ice'||track==='lava'||track==='jungle',grav=()=>WORLDS[track]?.g||21,alt=()=>flying1()?S.h:0,atSea=()=>track==='sea',level=(x,z)=>atSea()?swellAt(x,z):0;
+for(const [k,g] of Object.entries(tracks.RAMP))GEO['ramp-'+k]=g;for(const [k,g] of Object.entries(worlds.RAMP))STAMP['ramp-'+k]={g,mat:k==='space'||k==='air'||k==='neon'?worlds.glow:paint};STAMP.balloon={g:worlds.balloon,mat:paint};STAMP.meteor={g:worlds.meteor,mat:worlds.glow};for(const [i,c] of['#d92b20','#ffb319','#ffffff','#3c4a57'].entries())STAMP['ski'+i]={g:tracks.ski,mat:tracks.tintM(c)};STAMP.yacht0={g:tracks.yacht,mat:tracks.tintM('#f4f1ea')};
 
 /* ---------- player ---------- */
 const me=new T.Group();
@@ -1070,7 +1070,7 @@ function sky1(dt,x,y,lights,loud){night.step(dt,{dist:S.dist,speed:S.speed,x,y,s
     dim:!!track,lamps:city?[(S.s-6)%32.5,(S.s-32)%32.5,32.5,6.45]:[0,lampAt.position.z%40,40,5.6]})}
 /* ---------- jumps ---------- */
 /* what flies up from the ground here: tyre smoke, dust or water */
-function grit(x,z,n=1,up=1){if(flying1())return;if(track==='space'){for(let i=0;i<n;i++){const b=bit(0,x+rnd(-.5,.5),.2,z,2.5,.7,pick(['#22e6ff','#ff3fd2','#fff']));b.t=b.m=rnd(.15,.4)}return}if(track==='lava'&&Math.random()<.4)bit(0,x+rnd(-.4,.4),.2,z,4,.6,'#ff7a1c');for(let i=0;i<n;i++){const sea=atSea(),b=bit(2,x+rnd(-.4,.4),sea?.35:.2,z+rnd(-.4,.4),sea?2.2:1.3,sea?.75:track?1.25:.95,track==='lava'?'#666':'#ddd');b.vy=(sea?rnd(1.5,4):rnd(.4,1.6))*up;b.t=b.m=sea?rnd(.3,.6):rnd(.5,1.1);b.tan=track==='dirt'}}
+function grit(x,z,n=1,up=1){if(flying1())return;if(track==='space'){for(let i=0;i<n;i++){const b=bit(0,x+rnd(-.5,.5),.2,z,2.5,.7,pick(['#22e6ff','#ff3fd2','#fff']));b.t=b.m=rnd(.15,.4)}return}if(track==='lava'&&Math.random()<.4)bit(0,x+rnd(-.4,.4),.2,z,4,.6,'#ff7a1c');for(let i=0;i<n;i++){const sea=atSea(),b=bit(2,x+rnd(-.4,.4),sea?.35:.2,z+rnd(-.4,.4),sea?2.2:1.3,sea?.75:track?1.25:.95,track==='lava'?'#666':track==='neon'?'#8fb4ff':track==='jungle'?'#a99a78':'#ddd');b.vy=(sea?rnd(1.5,4):rnd(.4,1.6))*up;b.t=b.m=sea?rnd(.3,.6):rnd(.5,1.1);b.tan=track==='dirt'}}
 function leap(){S.vh=9.4+S.speed*.05+(S.boost?1.8:0);S.h=Math.max(S.h,.05);S.air=0;S.flip=S.boost?(Math.sign(S.vx)||pick([-1,1])):0;S.flipT=2*S.vh/grav();S.combo=0;sfx.leap();grit(S.x,1,6,2)}
 /* through a ring: speed, turbo and a barrel roll */
 function through(e){const n=5+(S.duel?.mode==='stunt'?5:0);S.nitro=Math.min(1,S.nitro+.45);S.speed=Math.min(90,S.speed+14);S.flip=Math.sign(S.vx)||pick([-1,1]);S.air=0;S.flipT=.75;S.pts=(S.pts||0)+n;S.jumps=(S.jumps||0)+1;gain(n);sfx.power();for(let i=0;i<26;i++){const a=i/26*6.28,b=bit(0,e.x+Math.cos(a)*2.4,e.y+Math.sin(a)*2.4,-1,4,1.2,pick(['#ffb43a','#fff2c0']));b.vx=Math.cos(a)*9;b.vy=Math.sin(a)*9}}
@@ -1108,7 +1108,7 @@ function step(real){
   }else if(mode==='menu'){S.speed=city?9:22;S.x=damp(S.x,0,3,dt);S.vx=S.vh=0;S.h=flying1()?1.6+Math.sin(time*.8)*.25:0}
   else S.speed=damp(S.speed,0,1.4,dt);
 
-  if(city)drive(S.speed*dt);else{S.curveT-=dt;if(S.curveT<0){S.curveT=rnd(3,7);S.curveTo=pick([-1,-.6,0,.6,1])*(track==='dirt'||track==='space'?.0019:track==='ice'||track==='lava'?.0015:.0011)}
+  if(city)drive(S.speed*dt);else{S.curveT-=dt;if(S.curveT<0){S.curveT=rnd(3,7);S.curveTo=pick([-1,-.6,0,.6,1])*(track==='dirt'||track==='space'?.0019:track==='ice'||track==='lava'||track==='jungle'?.0015:.0011)}
   S.curve=damp(S.curve,S.curveTo,.6,dt);bend.value.set(S.curve,-.0004+Math.sin(time*(track==='dirt'?.33:.17))*(track==='dirt'?.00062:atSea()||flying1()?.00006:track==='space'?.00045:track==='lava'?.0004:.00022));turn.value=turn.value*Math.exp(-.06*dt)+S.curve*S.speed*dt*.018;}horizon();
 
   const run=S.speed*dt;
@@ -1165,7 +1165,7 @@ function step(real){
   crash.step(dt,S.speed,playing&&S.down<=0&&!flying1()?{x:S.x,speed:S.speed,bump(s){kickCar(S.j,.3,-s);shake=Math.max(shake,.4);S.speed*=.9}}:null);drawBits(dt,run);drawFriends(real,run);drawRival(real);
 
   /* car pose */
-  const air=flying1();if((track==='dirt'||track==='lava')&&playing&&S.speed>16&&!S.h&&Math.random()<dt*3.5)kickCar(S.j,rnd(.08,.2));const sea=atSea();
+  const air=flying1();if((track==='dirt'||track==='lava'||track==='jungle')&&playing&&S.speed>16&&!S.h&&Math.random()<dt*3.5)kickCar(S.j,rnd(.08,.2));const sea=atSea();
   me.position.set(S.x,Math.abs(Math.sin(time*19))*(track==='dirt'?.06:.025)+S.j.y+S.h+(sea&&!S.h?level(S.x,0):0),0);face=damp(face,-S.vx*(track==='dirt'?.03:track==='ice'?.042:.017),track==='ice'?5:12,dt);tip=damp(tip,air?clamp(S.vh*.035,-.4,.4):S.h>0?clamp(S.vh*.028,-.3,.3):S.brake&&S.speed>9?-.05:sea?.05+Math.min(.07,S.speed*.0014)+Math.atan((swellAt(S.x,-1.7)-swellAt(S.x,1.7))/3.4)*1.25+(S.boost?.07:0):0,10,dt);if(sea)surf(dt,run,playing)
   else if(myPlume.G.visible){myPlume.G.visible=false;sea1.off()}sea1.step(dt,run,sea);
   me.rotation.set(S.j.pitch+tip,face+S.j.yaw,S.j.roll-(sea?S.vx*(mount()==='jetski'?.036:.024)-Math.atan((swellAt(S.x+1,0)-swellAt(S.x-1,0))/2)*(S.h?0:1):air?S.vx*.05:0)+(S.flip&&(air||S.h>0)?S.flip*6.2832*ease(clamp(S.air/S.flipT,0,1)):0));wakes.visible=false;tail.scale.set(1,S.brake?2:1,1);tail.visible=!sea&&!air;if(air)blades.rotation.z+=dt*(26+S.speed*.2);if(mode!=='pause'){const h=mode==='play'?1-S.hp/S.max:0;hull.material.userData.hurt.value.set(h*.75,h*.62)}hull.rotation.z=gunM.rotation.z=damp(hull.rotation.z,S.vx*.006,8,dt);hull.rotation.x=damp(hull.rotation.x,S.boost?.045:0,6,dt);
@@ -1437,7 +1437,7 @@ function land1(t){track=t;tracks.show(t);worlds.show(t);coast.visible=!city&&!t;
 /* Goes to a street, or back to the coast when p is null. */
 async function travel(p){
   closeReplay();  const mine=++trip,play=$('bPlay');
-  if(!p||trackOf(p)){if(p){const t=trackOf(p);play.disabled=true;label('building');try{await Promise.all([t==='sea'?grow('jetski','speedboat'):t==='air'?grow('jet','stealth','warbird'):t==='space'?0:grow('buggy','monster'),WORLDS[t]&&worlds.load(t)]);if(t==='air'&&!SHAPE.jet)throw new Error('no jet')}catch(e){console.error(e);if(mine===trip){play.disabled=false;label('play');note('mapFail');if(!track&&!city)save.place=null;if(F.in)roomProblem='mapFail'}return false}if(mine!==trip)return false}leave();clear();land1(trackOf(p));save.place=track?{...TRACKS[track]}:null;store();S=fresh();grow(boss1().id);play.disabled=false;label('play');shop();gl.compile(scene,cam);return true}
+  if(!p||trackOf(p)){if(p){const t=trackOf(p);play.disabled=true;label('building');try{await Promise.all([t==='sea'?grow('jetski','speedboat'):t==='air'?grow('jet','stealth','warbird'):t==='space'||t==='neon'?0:grow('buggy','monster'),WORLDS[t]&&worlds.load(t)]);if(t==='air'&&!SHAPE.jet)throw new Error('no jet')}catch(e){console.error(e);if(mine===trip){play.disabled=false;label('play');note('mapFail');if(!track&&!city)save.place=null;if(F.in)roomProblem='mapFail'}return false}if(mine!==trip)return false}leave();clear();land1(trackOf(p));save.place=track?{...TRACKS[track]}:null;store();S=fresh();grow(boss1().id);play.disabled=false;label('play');shop();gl.compile(scene,cam);return true}
   play.disabled=true;label('building');let ok=false;
   try{
     const [K,r]=await Promise.all([cityParts(),fetch('/api/street?'+new URLSearchParams({lat:p.lat,lon:p.lon,name:p.street}),{signal:AbortSignal.timeout(28000)})]);
@@ -1481,7 +1481,7 @@ const keepPic=()=>{const a=el('a');a.href=seenPic.url;a.download=seenPic.f.name;
 $('bSnap').onclick=$('pSnap').onclick=e=>{snapAsk=1;e.currentTarget.blur()};addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&(mode==='play'||A.on)&&!/INPUT|SELECT/.test(e.target.tagName))snapAsk=1;if(e.code==='Escape'&&!$('shotView').hidden){e.stopImmediatePropagation();$('shotView').hidden=true}},true);
 /* ---------- the arenas ---------- */
 let wantPit='',lastPit='';const m1=v=>v.members.find(m=>m.id===F.id),/* the places that are fought in on foot are not roads: nobody travels there before the round */
-  PLACES={'~tlv':'tlv','~town':'town'},pitOf=p=>PLACES[p?.street]||({sea:'sea',air:'air'})[trackOf(p)]||'land',pitPlace=k=>k==='land'?null:onFoot(k)?{lat:0,lon:k==='tlv'?90:91,street:'~'+k,city:'',cc:''}:{...TRACKS[k]},sheetNote=()=>{};
+  PLACES={'~tlv':'tlv','~town':'town','~snow':'snow','~nite':'nite','~ruins':'ruins'},pitOf=p=>PLACES[p?.street]||({sea:'sea',air:'air'})[trackOf(p)]||'land',pitPlace=k=>k==='land'?null:onFoot(k)?{lat:0,lon:90+Object.values(PLACES).indexOf(k),street:'~'+k,city:'',cc:''}:{...TRACKS[k]},sheetNote=()=>{};
 let held=null,pitBusy=0;
 async function pitGo(kind,o){const n=++pitBusy;$('pitNote').textContent=tr('building');for(const b of $('pitKinds').children)b.disabled=true;$('pitSolo').disabled=true;audio();
   try{if(!await A.start({kind,...o}))return}catch(e){console.error('arena',e);if(n===pitBusy)$('pitNote').textContent=tr('mapFail');return}finally{for(const b of $('pitKinds').children)b.disabled=false;$('pitSolo').disabled=false}
@@ -1606,7 +1606,8 @@ function drawRoom(){
 function drawSides(v,on,host){const pit=v.mode==='pit',kind=v.open||pitOf(v.place),split=pit&&v.task!=='free',m0=mine();$('roomPit').hidden=!pit||on&&m0?.in&&!m0.end&&!m0.out;if(!pit)return;$('roomTasks').replaceChildren(...taskChips(v.task,!host||on,k=>{save.task=k;store();F.send({t:'task',task:k})}));$('roomTaskT').textContent=tr(v.task+'TaskT');
   $('roomBots').replaceChildren(...botChips(v.bots,!host||on,k=>{save.bots=k;store();F.send({t:'bots',on:k})}));$('roomBotT').textContent=tr(v.bots?'botsOnT':'botsOffT');$('roomSides').hidden=!split;if(split)$('roomSides').replaceChildren(...[0,1].map(i=>{const all=v.members.filter(m=>m.team===i&&m.here),b=el('button',m0?.team===i?'on':''),h=el('b','');b.style.setProperty('--c',TEAMS[i]);h.append(el('span','',tr(i?'redTeam':'blueTeam')),el('span','',all.length+'/8'));b.append(h,...all.map(m=>{const s=el('span','',m.name);s.dir='auto';return s}));b.setAttribute('aria-pressed',m0?.team===i);b.disabled=on&&m0?.in&&!m0.end&&!m0.out;b.onclick=()=>F.send({t:'team',team:i});return b}));
   const R0=$('roomCars'),at=R0.scrollLeft;R0.replaceChildren(...faceCards(kind,()=>{F.me(who());drawn='';drawRoom()}));R0.scrollLeft=at;$('roomCarT').textContent=[faceT(kind),split&&voice.on&&tr('teamHear')].filter(Boolean).join(' · ')}
-const inviteLink=()=>location.origin+location.pathname+'?'+new URLSearchParams({room:F.code});
+/* the page behind it (api/invite.js) shows a picture of the place the room plays in */
+const inviteLink=()=>{const v=F.room,p=v?.place,k=v&&(v.open||v.mode==='pit')?(v.open||pitOf(p))+'-pit':p?trackOf(p)||'city':'coast';return location.origin+'/r/'+F.code+'?'+new URLSearchParams({p:k,...(Lang.code==='en'?{}:{l:Lang.code})})};
 function enterRoom(code){const n=cleanNick($('tag').value);if(!n){$('tag').focus();$('roomNote').textContent=tr('needName');return}save.tag=n;store();audio();noDare();roomProblem='';prize='';myRace=0;drawn='';if(mode==='over')garage();F.enter(code,who(),save.place);drawRoom()}
 $('bFriends').onclick=()=>{if(!F.in)roomProblem='';openSheet('roomSheet')};$('bCreate').onclick=()=>enterRoom('');
 $('joinForm').onsubmit=e=>{e.preventDefault();const c=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('joinCode').value=c;if(c.length!==5){$('joinCode').focus();$('roomNote').textContent=tr('badCode');return}enterRoom(c)};
@@ -1631,10 +1632,10 @@ function placeButton(p,small){const b=el('button',save.place?.lat===p?.lat&&save
 /* Goes to a map by choice; in a room everybody comes along. */
 async function goTo(p){noDare();home=undefined;const all=F.in;if(all){picked=Infinity;F.send({t:'busy',busy:true})}const ok=await travel(p);if(all){picked=ok?performance.now()+5000:0;F.send({t:'busy',busy:false});if(ok){F.me(who());F.send({t:'place',place:save.place})}}return ok}
 const pitName=k=>'pit'+k[0].toUpperCase()+k.slice(1),pitCards=v=>PITS.toSorted((a,b)=>onFoot(b)-onFoot(a)).map(k=>{const b=placeButton(pitPlace(k));if(onFoot(k))b.onclick=()=>{picked=Infinity;setTimeout(()=>{picked=0},1500);F.send({t:'place',place:pitPlace(k)})};b.replaceChildren(el('b','',tr(pitName(k))));b.classList.add('world');b.classList.toggle('on',pitOf(v.place)===k);b.style.backgroundImage=`linear-gradient(#0c141b00 38%,#0c141bd9 88%),url(assets/ui/pit-${k}.webp)`;return b});
-const worldCards=()=>[null,...['air','space','ice','lava','sea','dirt'].map(k=>TRACKS[k])].map(p=>{const b=placeButton(p);b.classList.add('world');b.style.backgroundImage=`linear-gradient(#0c141b00 38%,#0c141bd9 88%),url(assets/ui/w-${trackOf(p)||'coast'}.webp)`;return b});
+const worldCards=()=>[null,...['jungle','neon','air','space','ice','lava','sea','dirt'].map(k=>TRACKS[k])].map(p=>{const b=placeButton(p);b.classList.add('world');b.style.backgroundImage=`linear-gradient(#0c141b00 38%,#0c141bd9 88%),url(assets/ui/w-${trackOf(p)||'coast'}.webp)`;return b});
 const statBar=(n,v)=>{const s=el('span','',tr(n)),i=el('i'),u=el('u');u.style.width=clamp(v,.08,1)*100+'%';i.append(u);s.append(i);return s};
 const fill={
-  pitSheet(){$('pitKinds').replaceChildren(...['tlv','town','land','sea','air'].map(k=>{const b=el('button','shot'+(save.pit===k?' on':''));b.style.backgroundImage=`url(assets/ui/pit-${k}.webp)`;b.append(el('b','',tr('pit'+big1(k))));b.setAttribute('aria-pressed',save.pit===k);b.onclick=()=>{save.pit=k;store();$('pitCars').scrollLeft=0;fill.pitSheet()};return b}));$('pitName').hidden=!!save.tag;$('pitNet').hidden=$('pitRooms').hidden=!WEB;
+  pitSheet(){$('pitKinds').replaceChildren(...['nite','ruins','snow','tlv','town','land','sea','air'].map(k=>{const b=el('button','shot'+(save.pit===k?' on':''));b.style.backgroundImage=`url(assets/ui/pit-${k}.webp)`;b.append(el('b','',tr('pit'+big1(k))));b.setAttribute('aria-pressed',save.pit===k);b.onclick=()=>{save.pit=k;store();$('pitCars').scrollLeft=0;fill.pitSheet()};return b}));$('pitName').hidden=!!save.tag;$('pitNet').hidden=$('pitRooms').hidden=!WEB;
     $('pitBots').replaceChildren(...botChips(save.bots,false,k=>{save.bots=k;store();fill.pitSheet()}));$('pitTasks').replaceChildren(...taskChips(save.task,false,k=>{save.task=k;store();fill.pitSheet()}));$('pitTaskT').textContent=tr(save.task+'TaskT');$('pitCars').replaceChildren(...faceCards(save.pit,fill.pitSheet));$('pitCarT').textContent=faceT(save.pit);roomsAt=Math.min(roomsAt,performance.now()-4000);listRooms()},
   roomSheet(){$('tag').value=save.tag||save.nick;drawRoom()},
   mapSheet(){
@@ -1708,7 +1709,7 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 A=makeArena({$,gl,scene,kit,bake,curved,beam,canvas,spot,build,box,cyl,side,paint,metal,bit,puff,sfx,tone,hiss,tr,el,F,save,store,PAINTS,COARSE,grow,sky,dayEnv,dust,skin,SHAPE,ARMS,GEO,calm,driver,music,count,show,
   load:id=>{gltf??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);return gltf.loadAsync('assets/'+id+'.glb')},tex:u=>new T.TextureLoader().loadAsync(u),car:friendCar,fleet:fleetOf,slot:k=>fleetK(k)[0],city:()=>cityParts(),get ctl(){return save.ctl},post,tuft:tufts[0],leaf:m=>m,parked:async()=>{const K=await cityParts(),[g,m]=K.props.car[0];return{g,mat:m}},palm:palms[0],photo,shots:drawShots,wake:()=>tracks.wake(),plume:()=>sea1.plume(),bits:drawBits,arm,name:()=>save.tag||save.nick||tr('player'),
   /* the light of the arenas is always the sunset, whatever the race is under */
-  wear(on,haze){if(on){const u=k=>wx[k].value;held={n:u('uNight'),r:u('uRain'),s:u('uShine'),b:u('uBolt'),o:u('uOwn'),f:wx.uFit.value.clone(),h:hazeU.value,d:drop0.value,t:turn.value,c:onCity.value,bend:bend.value.clone(),e:gl.toneMappingExposure};wx.uNight.value=wx.uRain.value=wx.uShine.value=wx.uBolt.value=wx.uOwn.value=0;wx.uFit.value.set(1,.63662);hazeU.value=haze;drop0.value=turn.value=onCity.value=0;bend.value.set(0,0);gl.toneMappingExposure=1.05;for(const b of bits)b.t=0}
+  worlds,wx,wear(on,haze,m){if(on){const u=k=>wx[k].value;held={n:u('uNight'),r:u('uRain'),s:u('uShine'),b:u('uBolt'),o:u('uOwn'),f:wx.uFit.value.clone(),h:hazeU.value,d:drop0.value,t:turn.value,c:onCity.value,bend:bend.value.clone(),e:gl.toneMappingExposure};wx.uNight.value=wx.uRain.value=wx.uShine.value=wx.uBolt.value=wx.uOwn.value=0;wx.uFit.value.set(1,.63662);hazeU.value=haze;drop0.value=turn.value=onCity.value=0;bend.value.set(0,0);gl.toneMappingExposure=1.05;if(m){wx.uOwn.value=1;wx.uFit.value.set(2,1/1.344);gl.toneMappingExposure=m.expo}for(const b of bits)b.t=0}
     else if(held){wx.uNight.value=held.n;wx.uRain.value=held.r;wx.uShine.value=held.s;wx.uBolt.value=held.b;wx.uOwn.value=held.o;wx.uFit.value.copy(held.f);hazeU.value=held.h;drop0.value=held.d;turn.value=held.t;onCity.value=held.c;bend.value.copy(held.bend);gl.toneMappingExposure=held.e;held=null;for(const b of bits)b.t=0}},
   rev(vol,v){if(engine){engine.frequency.value=(38+v*1.3)*(A.kind==='sea'?1.5:A.kind==='air'?2:1);engGain.gain.value=vol}if(rush)rush.gain.value=vol&&A.kind!=='land'?clamp(v/60,0,1)*.13:0},
   toRoom(){A.leave();garage();openSheet('roomSheet')},

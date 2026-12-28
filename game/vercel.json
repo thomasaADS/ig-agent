@@ -5,6 +5,10 @@
     {
       "source": "/b/:code",
       "destination": "/api/beat?code=:code"
+    },
+    {
+      "source": "/r/:code",
+      "destination": "/api/invite?code=:code"
     }
   ],
   "headers": [

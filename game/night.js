@@ -33,7 +33,7 @@ export const windows=(cells,shift,shop)=>s=>{s.fragmentShader=s.fragmentShader.r
 export const glowing=k=>s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`totalEmissiveRadiance+=diffuseColor.rgb*${k.toFixed(1)}*uNight;\n  #include <lights_physical_fragment>`)};
 
 export function makeNight({gl,scene,cam,sun,sky,curved,beam,canvas,spot,small,dayEnv,calm,post}){
-  let kind='sunset',bolt=0,next=9,flat=[],target=null,every=1,n=0,off=false,noise=null,out=null;const only=[];
+  let kind='sunset',soaked=false,bolt=0,next=9,flat=[],target=null,every=1,n=0,off=false,noise=null,out=null;const only=[];
   /* what shiny things mirror at night: a dark sky, a row of lamps on both sides and a few signs */
   let env=null;function nightEnv(){if(env)return env;const s=new T.Scene(),mk=(g,r,gr,b)=>new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color().setRGB(r,gr,b),side:T.DoubleSide,toneMapped:false}));
     const dome=new T.SphereGeometry(50,32,24),c=[],p=dome.attributes.position;for(let i=0;i<p.count;i++){const e=p.getY(i)/50,u=Math.max(0,e),h=Math.exp(-Math.abs(e)*7);c.push(.03+.12*h+.02*u,.042+.075*h+.03*u,.085+.05*h+.06*u)}dome.setAttribute('color',new T.Float32BufferAttribute(c,3));const d=new T.Mesh(dome,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,toneMapped:false}));s.add(d);
@@ -65,13 +65,15 @@ export function makeNight({gl,scene,cam,sun,sky,curved,beam,canvas,spot,small,da
     scene.scale.y=1;sky.material.uniforms.uLinear.value=0;gl.shadowMap.autoUpdate=sh;wx.uGloom.value.copy(g);wx.uMirror.value=target.texture;wx.uShine.value=shine;for(const o of hid)o.visible=true}
 
   const dayFog=scene.fog,moon=new T.Color('#9db6ff'),dayLight=sun.color.clone(),dayPower=sun.intensity;
-  return{lampParts,only:night,get kind(){return kind},get dark(){return kind!=='sunset'},get wet(){return kind==='storm'},get mirrored(){return wx.uShine.value>0},
-    set(k,city){kind=SKIES.includes(k)?k:'sunset';const d=kind!=='sunset',r=kind==='storm';wx.uNight.value=d?1:0;wx.uRain.value=r?1:0;wx.uShine.value=r&&!off?1:0;if(city)wx.uGloom.value.set(.105,.095,.135);else wx.uGloom.value.set(.06,.08,.15);
+  return{lampParts,only:night,get kind(){return kind},get dark(){return kind!=='sunset'},get wet(){return kind==='storm'||soaked},
+    /* rain in a world that has a sky of its own */
+    soak(on){soaked=on;if(!on)return;wx.uRain.value=1;wx.uShine.value=off?0:1;rain.visible=true},get mirrored(){return wx.uShine.value>0},
+    set(k,city){kind=SKIES.includes(k)?k:'sunset';soaked=false;const d=kind!=='sunset',r=kind==='storm';wx.uNight.value=d?1:0;wx.uRain.value=r?1:0;wx.uShine.value=r&&!off?1:0;if(city)wx.uGloom.value.set(.105,.095,.135);else wx.uGloom.value.set(.06,.08,.15);
       if(r)wx.uGloom.value.multiplyScalar(1.25);scene.environment=d?nightEnv():dayEnv;sun.color.copy(d?moon:dayLight);sun.intensity=d?r?.55:.95:dayPower;gl.toneMappingExposure=d?1.4:1.05;head.visible=d;head.intensity=d?180:0;rain.visible=r;for(const m of only)m.visible=d;bolt=0;next=7},
     flat(list){flat=list},
     /* slow device: first mirror every second picture, then not at all */
     ease(){if(!wx.uShine.value)return false;if(every===1){every=2;return true}off=true;wx.uShine.value=0;return true},
-    step(dt,o){wx.uClock.value=(wx.uClock.value+dt)%600;wx.uDist.value=o.dist%2000;if(kind==='sunset'){this.sound(o.ac,0);return}
+    step(dt,o){wx.uClock.value=(wx.uClock.value+dt)%600;wx.uDist.value=o.dist%2000;if(kind==='sunset'){if(soaked){go.value=(go.value+o.speed*dt)%46;speed.value=o.speed}this.sound(o.ac,soaked&&o.loud?.6:0);return}
       wx.uLamp.value.set(...o.lamps);wx.uLampOn.value.set(o.city?1:0,o.dim?0:1);head.position.set(o.x,.85+o.y,-1.9);head.target.position.set(o.x+o.steer*.5,-.2,-19);head.intensity=o.lights?180:0;
       if(kind==='storm'){go.value=(go.value+o.speed*dt)%46;speed.value=o.speed;if(!calm&&(next-=dt)<0){next=9+Math.random()*14;bolt=1;o.thunder(.5+Math.random()*1.6)}bolt=Math.max(0,bolt-dt*1.9);const f=bolt>.82||bolt<.62&&bolt>.3?bolt:bolt*.15;wx.uBolt.value=f;sun.intensity=.55+f*5}else wx.uBolt.value=0;this.sound(o.ac,kind==='storm'&&o.loud?1:0)},
     sound(ac,on){if(!ac?.ctx||!noise&&!on)return;if(!noise){const c=ac.ctx;noise=c.createBufferSource();noise.buffer=ac.noise;noise.loop=true;const f=c.createBiquadFilter(),h=c.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;h.type='highpass';h.frequency.value=700;out=c.createGain();out.gain.value=0;noise.connect(f).connect(h).connect(out).connect(ac.master);noise.start()}out.gain.setTargetAtTime(on*.11,ac.ctx.currentTime,.4)},
