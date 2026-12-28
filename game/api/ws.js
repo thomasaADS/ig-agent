@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { getCache } from '@vercel/functions';
-import { No, apply, cleanCode, join, memberId, merge, newCode, newRoom, running, tidy, view } from './_rooms.js';
+import { No, apply, cleanCode, join, memberId, merge, newCode, newRoom, running, sigsFor, tidy, view } from './_rooms.js';
 
 const rooms = new Map(); // code -> { room, socks: Map(socket -> member id), busy, next, active }
 const IDLE = 12 * 60e3, name = code => `race-room-${process.env.VERCEL_ENV || 'dev'}-${code}`;
@@ -17,7 +17,7 @@ async function sync(box) {
   box.busy = false;
 }
 const send = (ws, data) => { if (ws.readyState === 1 && ws.bufferedAmount < 65536) ws.send(typeof data === 'string' ? data : JSON.stringify(data)); };
-function tell(box) { const v = JSON.stringify(view(box.room, Date.now())); for (const ws of box.socks.keys()) send(ws, v); }
+function tell(box) { const v = JSON.stringify(view(box.room, Date.now())); for (const [ws, id] of box.socks) { send(ws, v); for (const s of sigsFor(box.room, id, Date.now())) if (!ws.told.has(s.id)) { ws.told.add(s.id); send(ws, { t: 'sig', from: s.from, k: s.k, key: s.key, for: s.for, sdp: s.sdp }); } } }
 
 let timer, beat = 0;
 function tick() {
@@ -44,12 +44,12 @@ async function enter(ws, msg) {
   }
   join(box.room, id, msg, Date.now()); rooms.set(code, box);
   for (const [old, who] of box.socks) if (who === id) { box.socks.delete(old); old.close(4001, 'replaced'); }
-  if (ws.readyState !== 1) return; ws.box = box; ws.member = id; box.socks.set(ws, id); box.active = Date.now(); timer ??= setInterval(tick, 125);
+  if (ws.readyState !== 1) return; ws.box = box; ws.member = id; ws.told = new Set(); box.socks.set(ws, id); box.active = Date.now(); timer ??= setInterval(tick, 125);
   send(ws, { t: 'you', id, code }); tell(box); await sync(box); tell(box);
 }
 
 const server = createServer((q, r) => { r.statusCode = 426; r.end('WebSocket only'); });
-const wss = new WebSocketServer({ server, maxPayload: 2048 });
+const wss = new WebSocketServer({ server, maxPayload: 12288 });
 wss.on('connection', (ws, req) => {
   let host = ''; try { host = new URL(req.headers.origin).host; } catch {}
   if (host !== (req.headers['x-forwarded-host'] || req.headers.host)) return ws.close(4003, 'origin');

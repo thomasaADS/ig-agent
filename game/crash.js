@@ -3,7 +3,7 @@ import * as T from 'three';
 
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], Q=Math.PI/2, G=22;
 
-export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,bit,puff,small,path,onCity,shapes,skin}){
+export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,bit,puff,small,path,onCity,shapes,skin,water=()=>null}){
   /* ---------- light, shock ring and burnt road ---------- */
   const lamp=new T.PointLight('#ff9a48',0,46,1.5);scene.add(lamp);let lit=0;
   /* the shaders lay everything along the real street, so the light has to go there as well */
@@ -35,7 +35,7 @@ export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,b
     for(let i=0;i<42*k*n;i++)bit(0,x,y,z,15*Math.sqrt(k),1,pick(['#ffb648','#ffe2a0','#ff7a2a']));
     if(k>.7){after(.11,s=>{for(let i=0;i<9*n;i++)bit(1,x+rnd(-1.6,1.6),y+rnd(1,2.4),z+s+rnd(-1.4,1.4),7,2.1,'#fff')});after(.24,s=>{bit(3,x,y+1,z+s,0,8,'#ffcf90');for(let i=0;i<8*n;i++)bit(1,x+rnd(-1,1),y+rnd(1.6,3.4),z+s+rnd(-1,1),5,1.9,'#fff')})}
     const r=rings[ri++%rings.length];Object.assign(r,{t:.38,all:.38,z,k});r.m.position.x=x;r.m.visible=true;
-    if(mark){const b=marks[mi++%marks.length];Object.assign(b,{t:9,all:9,z});b.m.position.x=x;b.m.rotation.y=rnd(0,6);b.m.scale.setScalar(6.5*Math.sqrt(k));b.m.material.opacity=.9;b.m.visible=true}
+    if(mark&&water(x,z)===null){const b=marks[mi++%marks.length];Object.assign(b,{t:9,all:9,z});b.m.position.x=x;b.m.rotation.y=rnd(0,6);b.m.scale.setScalar(6.5*Math.sqrt(k));b.m.material.opacity=.9;b.m.visible=true}
     const [lx,lz]=spotAt(x,z);lamp.position.set(lx,y+2.2,lz);lit=Math.max(lit,k);sfx.blast(k,Math.abs(z))}
 
   /* ---------- a wrecked car: thrown up, tumbling, burning ---------- */
@@ -45,7 +45,7 @@ export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,b
     const h=half[id]??=(()=>{const g=shapes[id].g;g.computeBoundingBox();const b=g.boundingBox;return[(b.max.x-b.min.x)/2,(b.max.y-b.min.y)/2,(b.max.z-b.min.z)/2,(b.max.y+b.min.y)/2]})();
     const w=(spare[id]??=[]).pop()||(()=>{const M=skin(id),A=new T.Group(),m=new T.Mesh(shapes[id].g,M.mat);m.position.y=-h[3];m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;A.add(m);A.rotation.order='YXZ';scene.add(A);return{A,M,id,h}})();
     const fire=o.fire!==false,big=o.k||1;w.M.wear(look);w.M.mat.userData.hurt.value.set(1,fire?1:.25);w.A.visible=true;w.A.rotation.set(0,o.ry||0,0);
-    Object.assign(w,{x,y:h[1],z,vx:o.vx??rnd(-4,4),vy:(fire?rnd(8.5,11):rnd(4,6))*Math.sqrt(big),v,wx:rnd(2.4,5)*(Math.random()<.75?-1:1)*(id==='truckCar'?.55:1),wy:rnd(-2,2),wz:rnd(3,6.5)*(Math.random()<.5?-1:1)*(id==='truckCar'?.5:1),hits:0,t:0,fire,kick:0});wrecks.push(w);
+    Object.assign(w,{x,y:h[1],z,vx:o.vx??rnd(-4,4),vy:(fire?rnd(8.5,11):rnd(4,6))*Math.sqrt(big),v,wx:rnd(2.4,5)*(Math.random()<.75?-1:1)*(id==='truckCar'?.55:1),wy:rnd(-2,2),wz:rnd(3,6.5)*(Math.random()<.5?-1:1)*(id==='truckCar'?.5:1),hits:0,t:0,sunk:0,fire,kick:0});wrecks.push(w);
     if(fire){bang(x,.8,z,o.k||1);parts(x,.5,z,v,1,look.col,id==='truckCar'?4:3)}else{glass(x,1,z,v,16);parts(x,.5,z,v,.5,look.col,1);sfx.crunch(1)}
     return w}
   function put(w){w.A.visible=false;spare[w.id].push(w);wrecks.splice(wrecks.indexOf(w),1)}
@@ -55,7 +55,9 @@ export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,b
     w.t+=dt;w.kick-=dt;w.vy-=G*dt;w.x+=w.vx*dt;w.y+=w.vy*dt;w.z+=(speed-w.v)*dt;const r=w.A.rotation;r.x+=w.wx*dt;r.y+=w.wy*dt;r.z+=w.wz*dt;
     if(Math.abs(w.x)>6.7){w.x=Math.sign(w.x)*6.7;if(Math.abs(w.vx)>2){puff(w.x,.7,w.z,8,['#ffd27a','#ff9a3c'],6,.6);sfx.crunch(.4)}w.vx*=-.45}
     const e=E.makeRotationFromEuler(r).elements,low=w.h[0]*Math.abs(e[1])+w.h[1]*Math.abs(e[5])+w.h[2]*Math.abs(e[9]); // how high the middle of a box lies when one corner touches the road
-    if(w.y<low){w.y=low;const hard=-w.vy;w.vy=hard>2.4?hard*.34:0;w.hits++;const k=hard>2.4?.72:Math.exp(-1.9*dt);w.vx*=k;w.v*=hard>2.4?.88:Math.exp(-.8*dt);
+    const W=water(w.x,w.z);if(W!==null){ // it splashes, floats for a moment and goes down
+      const deep=W+low*.35-w.sunk;if(w.y<deep){if(w.vy<-3){for(let i=0;i<(small?12:22);i++){const b=bit(2,w.x+rnd(-1.2,1.2),W+.3,w.z+rnd(-1.8,1.8),4,1.5,'#fff');b.vy=rnd(3,9);b.t=b.m=rnd(.5,1)}sfx.splash(.9);w.hits++}w.y=deep;w.vy=w.vy<-3?-w.vy*.36:0;const k=Math.exp(-2.6*dt);w.v*=k;w.vx*=k;w.wx*=k;w.wy*=k;w.wz*=k;w.sunk+=dt*(w.hits>1?.75:.2)}}
+    else if(w.y<low){w.y=low;const hard=-w.vy;w.vy=hard>2.4?hard*.34:0;w.hits++;const k=hard>2.4?.72:Math.exp(-1.9*dt);w.vx*=k;w.v*=hard>2.4?.88:Math.exp(-.8*dt);
       if(hard>2.4){w.wx*=.62;w.wz*=.62;w.wy*=.7;puff(w.x,.2,w.z,12,['#ffd27a','#ff9a3c','#fff2c0'],7,.7);parts(w.x,.3,w.z,w.v,.35,'#33373a',w.hits<3?1:0);sfx.crunch(Math.min(1,hard/9))}
       if(w.v>6&&Math.random()<dt*50)puff(w.x+rnd(-.8,.8),.12,w.z+rnd(-1.6,1.6),2,['#ffd27a','#ff9a3c'],4,.5);
       if(w.hits>2){const s=Math.min(1,dt*7);for(const a of['x','z']){const to=Math.round(r[a]/Math.PI)*Math.PI;r[a]+=(to-r[a])*s;w['w'+a]*=1-s}w.wy*=1-s*.4}}
