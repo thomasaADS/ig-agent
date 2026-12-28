@@ -1,24 +1,40 @@
 /* The arenas: the ground, how things drive, sail and fly there, the weapons and the bots. No pictures here (see arena.js),
    so that it can be tested. Everyone works out their own vehicle; the host works out the bots as well. The one who shoots
    decides whether it hits, the one who is hit works out the damage. */
-export const KINDS=['land','sea','air'],R={land:128,sea:140,air:190},TIME=180,SIZE=8;
+export const KINDS=['land','sea','air','tlv','town'],R={land:128,sea:140,air:190,tlv:96,town:84},TIME=180,SIZE=8,BIG=16;
+/* tlv and town are fought on foot */
+export const onFoot=k=>k==='tlv'||k==='town';
+/* missions. free: everybody against everybody. The others are two teams of eight: team: most takedowns, flag: bring theirs home,
+   zone: hold the middle, base: destroy their reactor. LIMIT: what wins at once, otherwise time decides. */
+export const TASKS=['free','team','flag','zone','base'],LIMIT={team:40,flag:3,zone:90,base:1},limitOf=(task,kind)=>task==='flag'&&!onFoot(kind)?5:LIMIT[task],timeOf=task=>task==='free'?TIME:300;
+export const HOMES={land:[[0,0,102],[0,0,-102]],sea:[[0,0,118],[0,0,-120]],air:[[0,48,150],[0,48,-150]],tlv:[[0,0,82],[0,0,-82]],town:[[0,0,70],[0,0,-70]]},/* on foot the flag and the reactor stand in front of the place where the team appears */
+  STANDS={...HOMES,tlv:[[0,0,53],[0,0,-53]],town:[[0,0,47],[0,0,-47]]},ZONES={land:[0,6,0,27],sea:[0,0,0,30],air:[0,42,0,48],tlv:[0,0,0,14],town:[0,0,0,14]};
+/* a soldier's own rifle, by class. rate: seconds between shots, hit: how many of them hit up close */
+export const GUNS={ranger:{rate:.11,dmg:5.2,reach:52,hit:.62},sniper:{rate:.28,dmg:9,reach:34,hit:.6,arm:'sniper',n:4},heavy:{rate:.075,dmg:4.4,reach:44,hit:.5},medic:{rate:.09,dmg:4.4,reach:40,hit:.62}};
+/* standing, crouching, lying: the height of the eyes, of the body, and from where on it is the head. Low walls are 1.15 high. */
+export const EYES=[1.45,.95,.36],TALLS=[1.95,1.35,.62],HEADS=[1.42,.86,.26];
 const PI=Math.PI,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const turnTo=(a,b)=>{let d=(b-a)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;return d};
 const hash=(a,b,c)=>{let h=Math.imul(a^0x9E3779B9,0x85EBCA6B)^Math.imul(b+77,0xC2B2AE35)^Math.imul(c+13,0x27D4EB2F);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>13;return(h>>>0)/4294967296};
 
 /* n: shots in one crate, cool: seconds between them, reach: metres at which a bot thinks of it */
-export const ARMS={missile:{n:3,cool:.8,reach:95},swarm:{n:1,cool:1,reach:80},shell:{n:2,cool:1,reach:60},mine:{n:3,cool:.7,reach:30},flame:{n:24,cool:.12,reach:16},laser:{n:3,cool:.9,reach:110},plasma:{n:3,cool:.8,reach:70},shock:{n:1,cool:1,reach:24}};
-export const GOODS=['repair','shield','turbo'],CRATES=['missile','repair','flame','shell','swarm','turbo','laser','missile','plasma','shield','mine','shock'];
+export const ARMS={missile:{n:3,cool:.8,reach:95},swarm:{n:1,cool:1,reach:80},shell:{n:2,cool:1,reach:60},mine:{n:3,cool:.7,reach:30},flame:{n:24,cool:.12,reach:16},laser:{n:3,cool:.9,reach:110},plasma:{n:3,cool:.8,reach:70},shock:{n:1,cool:1,reach:24},sniper:{n:5,cool:1.3,reach:150},cover:{n:2,cool:1,reach:12},
+  minigun:{n:60,cool:.08,reach:75},shotgun:{n:7,cool:.7,reach:20},grenade:{n:3,cool:.9,reach:26},strike:{n:1,cool:1,reach:90},frost:{n:3,cool:.9,reach:75},flak:{n:6,cool:.6,reach:95},drone:{n:1,cool:1,reach:60}},
+  /* where a weapon is of any use */
+  carries=(kind,k)=>onFoot(kind)?k!=='flak':!['sniper','cover','grenade'].includes(k)&&!(kind==='air'&&k==='strike');
+export const GOODS=['repair','shield','turbo'],CRATES=['missile','repair','flame','shell','swarm','turbo','laser','missile','plasma','minigun','shield','mine','frost','shock','drone','repair','flak','strike','shotgun','turbo'],BAGS=['sniper','cover','repair','missile','shield','mine','repair','flame','sniper','laser','turbo','swarm','minigun','repair','shock','shotgun','grenade','shield','frost','drone','grenade','strike'];
 const PAD_BACK=11,PAD_TURN=24,GOLD_BACK=35;
 /* Getting stronger during a match: the same weapon again makes it better (level 1 to 3), and a wreck leaves a part behind:
    more punch, more life or more speed (0 to 3 each). Being taken down costs the weapon and one part. */
 export const PARTS=['power','plate','engine'],TOPS=3;const PART_LIFE=16,BETTER=[1,1.3,1.65];
 /* what flies: v speed, turn: how fast it can follow, life, r: how near is a hit, blow: damage around it */
-const SHOTS={missile:{v:58,turn:2.5,life:3.6,dmg:26,r:2.8},swarm:{v:50,turn:3,life:2.8,dmg:9,r:2.5},shell:{v:96,turn:0,life:1.6,dmg:44,r:3.2,blow:8},plasma:{v:48,turn:1.1,life:2.6,dmg:20,r:3.4,jam:1.8}};
+const SHOTS={missile:{v:58,turn:2.5,life:3.6,dmg:26,r:2.8},swarm:{v:50,turn:3,life:2.8,dmg:9,r:2.5},shell:{v:96,turn:0,life:1.6,dmg:44,r:3.2,blow:8},plasma:{v:48,turn:1.1,life:2.6,dmg:20,r:3.4,jam:1.8},frost:{v:60,turn:1,life:2.4,dmg:18,r:3.2,jam:2.6},flak:{v:110,turn:.5,life:1.4,dmg:20,r:6.5,blow:9},strike:{v:60,turn:0,life:4,dmg:34,r:3.4,blow:10}},
+  THROWN={missile:{v:36,turn:1.6,life:3,dmg:62,r:1.2,blow:5},swarm:{v:32,turn:2.4,life:2.6,dmg:20,r:1.1},shell:{v:60,turn:0,life:1.6,dmg:80,r:1.2,blow:6},plasma:{v:32,turn:1.1,life:2.4,dmg:34,r:1.4,jam:1.5},frost:{v:36,turn:.9,life:2.2,dmg:30,r:1.3,jam:2.4},strike:{v:45,turn:0,life:4,dmg:70,r:1.3,blow:6},grenade:{v:20,turn:0,life:1.9,dmg:80,r:.9,blow:6.5,g:16}};
+const BOT=/^(b\d{1,2}|c[01])$/,CORE=1500,DOWN=10;
 
 /* ---------- the places ---------- */
 const CELL=2,HALF=176,N=HALF*2/CELL+1;
-const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const Q0=PI/2,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function landShape(x,z){
   const r=Math.hypot(x,z);let h=(1.2*Math.sin(x*.047+1)*Math.cos(z*.052)+.5*Math.sin(x*.12+z*.07))*smooth(40,70,r);
   h+=8*Math.exp(-((x-74)**2+(z+62)**2)/420)+6.5*Math.exp(-((x+82)**2+(z-50)**2)/560)-4.2*Math.exp(-((x-60)**2+(z-72)**2)/520);
@@ -26,10 +42,12 @@ function landShape(x,z){
   h=Math.max(h*(top>0?1-top/6:1),0)*(top>0?1:0)+(top>0?top:h);
   /* the walls of the pit, with ledges and spurs */
   if(r>R.land-1){const q=Math.atan2(z,x),o=r-R.land+1-3.2-2.6*Math.sin(q*13)-1.6*Math.sin(q*31+2),t=20+6*Math.sin(q*5+1)+3*Math.sin(q*17);h+=(r-R.land+1)*.25+t*.55*smooth(0,5,o)+t*.45*smooth(9,15,o)+1.2*Math.sin(x*.4)*Math.cos(z*.37)*smooth(3,8,o)}return h}
-let grid=null;const landGrid=()=>{if(grid)return grid;grid=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)grid[j*N+i]=landShape(i*CELL-HALF,j*CELL-HALF);return grid};
+/* the desert town: low dunes, flat in the middle and at both ends, and a bank of sand around it */
+function townShape(x,z){const r=Math.hypot(x,z);let h=(.7*Math.sin(x*.07+1)*Math.cos(z*.06)+.35*Math.sin(x*.16+z*.1))*smooth(16,30,r)*smooth(12,26,Math.hypot(x,Math.abs(z)-70));if(r>R.town-3){const o=r-R.town+3,q=Math.atan2(z,x);h+=smooth(0,16,o)*(9+3*Math.sin(q*5+1)+1.5*Math.sin(q*13))+smooth(20,60,o)*14}return h}
+const grids={},landGrid=(k='land')=>{if(grids[k])return grids[k];const grid=grids[k]=new Float32Array(N*N),f=k==='town'?townShape:landShape;for(let j=0;j<N;j++)for(let i=0;i<N;i++)grid[j*N+i]=f(i*CELL-HALF,j*CELL-HALF);return grid};
 /* the ground is drawn from the same grid, so that wheels and picture agree */
-export const LAND={N,CELL,HALF,at:(i,j)=>landGrid()[j*N+i]};
-export function landAt(x,z){const g=landGrid(),u=clamp((x+HALF)/CELL,0,N-1.001),v=clamp((z+HALF)/CELL,0,N-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*N+i;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+N]*(1-a)+g[k+N+1]*a)*b}
+export const LAND={N,CELL,HALF,at:(i,j,k)=>landGrid(k)[j*N+i]};
+export function landAt(x,z,kind='land'){if(kind==='tlv')return 0;const g=landGrid(kind),u=clamp((x+HALF)/CELL,0,N-1.001),v=clamp((z+HALF)/CELL,0,N-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*N+i;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+N]*(1-a)+g[k+N+1]*a)*b}
 export const waveAt=(x,z,t)=>.5*Math.sin(x*.085+t*1.1)+.42*Math.sin(z*.12-t*1.25+x*.045)+.2*Math.sin((x+z)*.27+t*2);
 
 const box=(x,z,hx,hz,a,top,low=-9)=>({t:'b',x,z,hx,hz,c:Math.cos(a),s:Math.sin(a),a,top,low,r:Math.hypot(hx,hz)}),post=(x,z,r,top=99,low=-9)=>({t:'c',x,z,r,top,low}),ball=(x,y,z,r,o)=>({t:'s',x,y,z,r,top:y+r,low:y-r,...o});
@@ -42,27 +60,47 @@ function layout(kind){
   if(kind==='sea')return{solid:[...[[-12,-10],[12,-10],[-12,10],[12,10]].map(([x,z])=>({...post(x,z,2.8),kind:'leg'})),{...box(-64,-52,6.4,17,.7,7),kind:'ship'},...[[58,46,7],[72,-58,8],[-70,54,7.5],[14,86,6],[-20,-98,6.5],[106,10,7],[-112,-6,8],[52,104,6],[-60,108,5.5],[96,82,7.5],[36,-36,4.5]].map(([x,z,r])=>({...post(x,z,r*.88,r*1.05),kind:'rock',size:r}))],
     ramps:[[34,16,-PI/2],[-36,12,PI/2],[0,46,0],[0,-52,PI],[82,20,.6],[-90,-34,-2],[30,-88,1.2],[-28,80,-1]].map(([x,z,a])=>({x,z,a,w:7,l:10,h:2.9,float:true})),
     pads:[[0,0],[44,-4],[-44,-8],[50,72],[88,-26],[-40,56],[-92,28],[-34,-70],[66,-92],[10,112],[-104,-52],[112,46],[0,-28],[0,28],[-86,88]]};
+  if(kind==='tlv'){ // a boulevard: a promenade with two rows of trees, a road on each side, white houses with alleys between them
+    const solid=[],ramps=[];
+    for(const e of[-1,1])[-75,-45,-15,15,45,75].forEach((z,i)=>{const low=e>0?i===1||i===3:i===2||i===4;solid.push({...box(e*30,z,8,11,0,low?4.2:13+3*((i*2+(e>0))%3)),kind:low?'shop':'house',n:i+(e>0?6:0)});if(low){const s=i%2?1:-1;ramps.push({x:e*30,z:z+s*12.6,a:-e*Q0,w:3,l:9.5,h:4.2})}});
+    solid.push({...post(0,0,3.1,3.6),kind:'kiosk'});
+    for(let z=-78;z<=78;z+=13)for(const e of[-1,1]){const q=z+(e>0?4:-2);if(Math.abs(q)<8||Math.abs(q)>72)continue;solid.push({...post(e*6.4,q,.6),kind:'tree'})}
+    for(const [x,z,a] of[[0,17,0],[0,-17,0],[-3.6,31,0],[3.6,-31,0],[3.4,45,0],[-3.4,-45,0],[0,60,0],[0,-60,0],[-13,12,Q0],[13,-12,Q0],[-19,-30,0],[19,30,0],[19,-58,0],[-19,58,0]])solid.push({...box(x,z,2.3,.55,a,1.15),kind:'planter'});
+    for(const [x,z] of[[10.6,24],[10.6,38],[-10.6,-24],[-10.6,-38],[15.6,-2],[-15.6,3],[10.6,-48],[-10.6,48],[15.6,58],[-15.6,-60],[-10.6,16],[10.6,-20],[15.6,-72],[-15.6,72]])solid.push({...box(x,z,1.05,2.2,0,1.5),kind:'parked'});
+    for(const [x,z,a] of[[42,0,.1],[-42,-2,-.1],[41,58,0],[-41,-58,0],[42,-34,.2],[-42,32,-.2]])solid.push({...box(x,z,1.7,1.1,a,1.4),kind:'bin'});
+    return{solid,ramps,pads:[[0,-8],[0,8],[-30,-60],[30,60],[30,-30],[-30,30],[42,-15],[-42,15],[14,46],[-14,-46],[0,38],[0,-38],[-42,-44],[42,44],[13,-66],[-13,66],[30,15],[-30,-15]]}}
+  if(kind==='town'){const solid=[],y=(x,z)=>landAt(x,z,'town');
+    for(const [x,z,a] of[[-24,18,0],[25,-17,Q0],[27,20,3.1],[-26,-20,1.6],[-50,2,.2],[51,-2,3],[-46,38,1.4],[47,-39,0],[-10,43,3.14],[11,-43,.1],[44,44,2],[-45,-43,.6]])solid.push({...box(x,z,5.2,5.2,a,y(x,z)+7.4),kind:'ruin'});
+    solid.push({...post(0,0,1.7,1.3),kind:'well'});
+    const ramps=[];for(const [x,z,a,e] of[[16,38,0,1],[-17,-38,0,-1],[-62,-22,Q0,1],[62,23,Q0,1]]){const h=y(x,z)+3.1;solid.push({...box(x,z,1.7,4.4,a,h),kind:'crate'});ramps.push(a?{x:x,z:z+e*3,a:Q0,w:2.4,l:8.6,h:3.1}:{x:x+e*3,z,a:0,w:2.4,l:8.6,h:3.1})}
+    for(const [x,z,a] of[[0,10,0],[0,-10,0],[11,0,Q0],[-11,0,Q0],[-13,31,.3],[14,-31,.3],[34,3,Q0],[-35,-4,Q0],[0,26,0],[0,-26,0],[-6,57,0],[7,-57,0],[8,56,.2],[-8,-56,.2],[36,31,.8],[-36,-31,.8],[-34,28,-.7],[35,-28,-.7]])solid.push({...box(x,z,2.4,.6,a,y(x,z)+1.15),kind:'bags'});
+    for(const [x,z,q] of[[-64,20,3],[65,-18,3],[24,60,2.6],[-26,-61,2.6],[-28,60,2],[30,-58,2]])solid.push({...post(x,z,q*.86,y(x,z)+q*1.1),kind:'rock',size:q});
+    return{solid,ramps,pads:[[0,4.5],[-38,14],[38,-14],[16,38],[-17,-38],[-62,-22],[62,23],[0,34],[0,-34],[-18,0],[18,0],[-56,48],[56,-48],[30,46],[-31,-46],[-36,56],[37,-56]]}}
   return{solid:[ball(0,34,0,17,{kind:'isle',size:20}),ball(92,48,-60,12,{kind:'isle',size:14}),ball(-86,28,72,13,{kind:'isle',size:15}),ball(-70,56,-88,10,{kind:'isle',size:12}),ball(72,22,96,11,{kind:'isle',size:13}),ball(140,34,34,9,{kind:'isle',size:11}),...[[-128,-10,9,62],[36,-126,8,54],[-30,140,8,50],[128,-116,9,66],[-136,-108,8,46],[54,30,6,38],[-46,-28,6,42],[-130,118,8,58],[118,124,8,52]].map(([x,z,r,top])=>({...post(x,z,r,top),kind:'spire',size:r}))],ramps:[],
     pads:[[0,62,0],[0,30,34],[34,40,-34],[-40,36,30],[92,68,-60],[-86,46,72],[-70,74,-88],[72,40,96],[140,50,34],[-100,30,-50],[20,24,-90],[-20,30,104],[120,40,-20],[-140,40,40],[60,60,-130]]}}
 
 const parts0=()=>({power:0,plate:0,engine:0});
-export function makePit({kind,seed=1,owns=()=>true,out=()=>{},fx=()=>{},dice=Math.random}){
-  const air=kind==='air',sea=kind==='sea',edge=R[kind],W=layout(kind),all=new Map(),shots=[],mines=new Map(),parts=new Map(),pads=W.pads.map((p,i)=>air?{i,x:p[0],y:p[1],z:p[2],back:0}:{i,x:p[0],z:p[1],y:0,back:0});let t=0,seq=0;
+export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out=()=>{},fx=()=>{},dice=Math.random}){
+  const air=kind==='air',sea=kind==='sea',foot=onFoot(kind),teams=task!=='free',near=air?9:foot?1.9:3.5,edge=R[kind],W=layout(kind),all=new Map(),shots=[],mines=new Map(),parts=new Map(),pads=W.pads.map((p,i)=>air?{i,x:p[0],y:p[1],z:p[2],back:0}:{i,x:p[0],z:p[1],y:0,back:0});let t=0,seq=0;
   const rnd=(a,b)=>a+dice()*(b-a);
-  for(const o of W.ramps){o.sx=Math.sin(o.a);o.cz=Math.cos(o.a);o.base=sea?0:landAt(o.x,o.z)}
-  const base=(x,z)=>air?-1e3:sea?waveAt(x,z,t):landAt(x,z);
+  for(const o of W.ramps){o.sx=Math.sin(o.a);o.cz=Math.cos(o.a);o.base=sea?0:landAt(o.x,o.z,kind)}
+  const base=(x,z)=>air?-1e3:sea?waveAt(x,z,t):landAt(x,z,kind);
   /* height of the ground, ramps included */
   function ground(x,z){let h=base(x,z);for(const o of W.ramps){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>60)continue;const f=-dx*o.sx-dz*o.cz,s=dx*o.cz-dz*o.sx;if(Math.abs(s)<o.w/2&&Math.abs(f)<o.l/2)h=Math.max(h,(sea?waveAt(o.x,o.z,t)*.6:o.base)+o.h*(f+o.l/2)/o.l)}return h}
-  if(!air)for(const p of pads)p.y=(sea?0:landAt(p.x,p.z))+1.5;
-  const usual=p=>CRATES[Math.floor(hash(seed,p.i,Math.floor((t+p.i*5)/PAD_TURN))*CRATES.length)],arms0=Object.keys(ARMS),gold=p=>p.i===0,prize=()=>arms0[Math.floor(hash(seed,99,Math.floor(t/40))*arms0.length)],what=p=>gold(p)?prize():usual(p),free=p=>p.back<=t;
+  /* on foot you can also stand on whatever you are high enough for */
+  function floor(x,z,y){let h=ground(x,z);if(h>y+.7)h=Math.max(h-9,base(x,z));for(const o of W.solid)if(o.top<20&&o.top>h&&y>=o.top-.5){const dx=x-o.x,dz=z-o.z;if(o.t==='c'?dx*dx+dz*dz<(o.r+.25)**2:Math.abs(dx*o.c-dz*o.s)<o.hx+.25&&Math.abs(dx*o.s+dz*o.c)<o.hz+.25)h=o.top}return h}
+  if(!air)for(const p of pads){p.y=(sea?0:foot?floor(p.x,p.z,9):landAt(p.x,p.z))+(foot?1.1:1.5)}
+  const list=(foot?BAGS:CRATES).filter(k=>GOODS.includes(k)||carries(kind,k)),usual=p=>list[Math.floor(hash(seed,p.i,Math.floor((t+p.i*5)/PAD_TURN))*list.length)],arms0=Object.keys(ARMS).filter(k=>carries(kind,k)),gold=p=>p.i===0,prize=()=>arms0[Math.floor(hash(seed,99,Math.floor(t/40))*arms0.length)],what=p=>gold(p)?prize():usual(p),free=p=>p.back<=t;
 
   /* is there nothing solid between two points? */
-  function sight(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=dx*dx+dz*dz+(air?dy*dy:0)||1;
-    for(const o of W.solid){const k=clamp(((o.x-a.x)*dx+(o.z-a.z)*dz+(o.t==='s'?(o.y-a.y)*dy:0))/L,0,1),px=a.x+dx*k-o.x,pz=a.z+dz*k-o.z,py=a.y+1+dy*k;if(py>o.top||py<o.low)continue;
+  const eyeOf=f=>foot?EYES[f.low|0]:1;function sight(a,b,eye=eyeOf(a),to=eyeOf(b)){const dx=b.x-a.x,dy=b.y+to-a.y-eye,dz=b.z-a.z,L=dx*dx+dz*dz+(air?dy*dy:0)||1;
+    for(const o of W.solid){const k=clamp(((o.x-a.x)*dx+(o.z-a.z)*dz+(o.t==='s'?(o.y-a.y)*dy:0))/L,0,1),px=a.x+dx*k-o.x,pz=a.z+dz*k-o.z,py=a.y+eye+dy*k;if(o.t!=='b'&&(py>o.top||py<o.low))continue;
       if(o.t==='s'){if(px*px+pz*pz+(a.y+dy*k-o.y)**2<o.r*o.r*.8)return false}
       else if(o.t==='c'){if(px*px+pz*pz<o.r*o.r*.85)return false}
-      else if(px*px+pz*pz<o.r*o.r)for(let i=1;i<16;i++){const q=i/16,x=a.x+dx*q-o.x,z=a.z+dz*q-o.z;if(a.y+1+dy*q<o.top&&Math.abs(x*o.c-z*o.s)<o.hx&&Math.abs(x*o.s+z*o.c)<o.hz)return false}}
-    if(!air&&!sea)for(let i=1;i<10;i++){const q=i/10;if(landAt(a.x+dx*q,a.z+dz*q)>a.y+1.6+dy*q)return false}return true}
+      else if(px*px+pz*pz<o.r*o.r){ // where the line is inside the box, seen from above, and whether it is below its top there
+        const ux=a.x-o.x,uz=a.z-o.z,u=ux*o.c-uz*o.s,v=ux*o.s+uz*o.c,du=dx*o.c-dz*o.s,dv=dx*o.s+dz*o.c;let q0=0,q1=1;for(const [w,d,h] of[[u,du,o.hx],[v,dv,o.hz]]){if(Math.abs(d)<1e-6){if(Math.abs(w)>h)q1=-1;continue}const e=(-h-w)/d,g=(h-w)/d;q0=Math.max(q0,Math.min(e,g));q1=Math.min(q1,Math.max(e,g))}
+        if(q1>q0&&a.y+eye+Math.min(dy*q0,dy*q1)<o.top)return false}}
+    if(!air&&!sea&&kind!=='tlv')for(let i=1;i<10;i++){const q=i/10;if(landAt(a.x+dx*q,a.z+dz*q,kind)>a.y+(foot?eye+.1:1.6)+dy*q)return false}return true}
   /* pushes something out of what is solid; gives back the direction it was pushed, or null */
   function solid(p,rad){let hit=null;for(const o of W.solid){if(p.y>o.top-.4||p.y+1<o.low)continue;const dx=p.x-o.x,dz=p.z-o.z;
       if(o.t==='s'){const dy=p.y-o.y,d=Math.hypot(dx,dy,dz)||.01,g=o.r+rad-d;if(g>0){p.x+=dx/d*g;p.y+=dy/d*g;p.z+=dz/d*g;hit={x:dx/d,y:dy/d,z:dz/d}}}
@@ -70,12 +108,41 @@ export function makePit({kind,seed=1,owns=()=>true,out=()=>{},fx=()=>{},dice=Mat
       else{if(dx*dx+dz*dz>(o.r+rad)**2)continue;const u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,gu=o.hx+rad-Math.abs(u),gv=o.hz+rad-Math.abs(v);if(gu>0&&gv>0){let nu=0,nv=0;if(gu<gv)nu=Math.sign(u)||1;else nv=Math.sign(v)||1;const nx=nu*o.c+nv*o.s,nz=-nu*o.s+nv*o.c,g=gu<gv?gu:gv;p.x+=nx*g;p.z+=nz*g;hit={x:nx,y:0,z:nz}}}}
     return hit}
 
-  const P={kind,air,sea,edge,all,shots,mines,parts,gold,pads,solids:W.solid,ramps:W.ramps,ground,sight,what,free,get t(){return t},set t(v){t=v}};
+  /* ---------- the two teams ---------- */
+  const homes=STANDS[kind].map(([x,y,z])=>({x,y:air?y:0,z})),ZR=ZONES[kind],zone={x:ZR[0],y:ZR[1],z:ZR[2],r:ZR[3],who:-1},score=[0,0],flags=[];if(!air)for(const h of homes)h.y=sea?0:landAt(h.x,h.z,kind);
+  if(task==='flag')for(const i of[0,1])flags.push({team:i,...homes[i],by:'',home:true,at:-9,lost:0});
+  const foes=(f,o)=>o!==f&&(f.team<0||o.team!==f.team);
+  const dist3=(a,b)=>Math.hypot(a.x-b.x,sea?0:(a.y-b.y)*(foot||air?1:.5),a.z-b.z);
+  function home(q,by=''){Object.assign(q,homes[q.team],{by:'',home:true,at:t});fx('flag',{what:'back',team:q.team,f:all.get(by)})}
+  function drop(q,x,y,z){Object.assign(q,{by:'',home:false,at:t,lost:t,x,y:air?clamp(y,14,80):base(x,z),z});fx('flag',{what:'drop',team:q.team})}
+  function grab(q,f){q.by=f.id;q.home=false;q.at=t;fx('flag',{what:'take',team:q.team,f})}
+  function bring(q,f){f.caps++;score[f.team]++;Object.assign(q,homes[q.team],{by:'',home:true,at:t});fx('flag',{what:'score',team:q.team,f})}
+  const lose=f=>{for(const q of flags)if(q.by===f.id){out(['l',q.team,+f.x.toFixed(1),+f.y.toFixed(1),+f.z.toFixed(1),f.id]);drop(q,f.x,f.y,f.z)}};
+  let told=0;
+  function mission(dt){
+    for(const q of flags){const c=q.by&&all.get(q.by);if(q.by){if(c&&!(c.dead>0)){q.x=c.x;q.y=c.y;q.z=c.z}else if(host()&&t-q.at>2.5)drop(q,q.x,q.y,q.z)}else if(!q.home&&host()&&t-q.lost>22){out(['r',q.team,'']);home(q)}
+      for(const f of all.values()){if(!owns(f)||f.core||f.dead>0||f.down>0||f.safe>1.5)continue;
+        if(q.by===f.id){if(dist3(f,homes[f.team])<(air?20:foot?3.2:7)){out(['c',q.team,f.id]);bring(q,f)}continue}
+        if(q.by||dist3(f,q)>(air?14:foot?1.8:4.5))continue;if(f.team!==q.team){out(['k',q.team,f.id]);grab(q,f)}else if(!q.home){out(['r',q.team,f.id]);home(q,f.id)}}}
+    if(task==='zone'){const n=[0,0];for(const f of all.values())if(!(f.dead>0)&&!(f.down>0)&&(air?dist3(f,zone):Math.hypot(f.x-zone.x,f.z-zone.z))<zone.r)n[f.team]++;zone.who=n[0]&&!n[1]?0:n[1]&&!n[0]?1:-1;zone.both=n[0]>0&&n[1]>0;if(zone.who>=0)score[zone.who]=Math.min(LIMIT.zone,score[zone.who]+dt)}
+    if(host()&&t-told>1){told=t;for(const i of[0,1]){const q=flags[i];out(q?['g',i,score[i],q.by||(q.home?'':'-'),+q.x.toFixed(1),+q.y.toFixed(1),+q.z.toFixed(1)]:['g',i,Math.round(score[i]*10)/10])}}}
+
+  const limit=limitOf(task,kind);const P={kind,air,sea,foot,task,limit,teams,homes,zone,score,flags,floor,edge,all,shots,mines,parts,gold,pads,solids:W.solid,ramps:W.ramps,ground,sight,what,clear:(x,z,r)=>clear(x,z,r),free,get t(){return t},set t(v){t=v},
+    /* the team that has won, or -1; lead: who is in front when the time is up */
+    get won(){if(!teams)return-1;if(task==='base'){for(const i of[0,1])if(all.get('c'+i)?.dead>0)return 1-i;return-1}return score[0]>=limit?0:score[1]>=limit?1:-1},
+    get lead(){const s=task==='base'?[0,1].map(i=>all.get('c'+i)?.hp||0):score;return s[0]>s[1]?0:s[1]>s[0]?1:-1}};
   /* o: id, name, bot, car, paint, spec {v,h,hp,n} */
-  P.add=o=>{const f={x:0,y:0,z:0,a:0,p:0,l:0,v:0,vx:0,vy:0,vz:0,hp:100,max:100,shield:0,safe:0,jam:0,nos:1,boost:false,arm:'',lvl:1,ammo:0,up:parts0(),load:0,gun:0,fire:'',dead:0,kills:0,deaths:0,by:'',byT:-99,bump:0,floor:true,spec:{v:1,h:1,hp:0,n:1},ctl:{steer:0,gas:0,climb:0,dir:null,boost:false,use:false},...o};f.hp=f.max=life(f);all.set(f.id,f);if(owns(f))place(f);return f};
-  const life=f=>100+12*(f.spec.hp||0)+20*f.up.plate;P.life=life;
-  P.drop=id=>all.delete(id);
-  function place(f){let best=null,far=-1;for(let i=0;i<10;i++){const q=i/10*2*PI+.3+seed%7,r=edge*(i%2?.8:.66),p={x:Math.cos(q)*r,z:Math.sin(q)*r,y:air?45:0};let d=1e9;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z));d=Math.min(d,140)+dice()*12;for(const o of W.solid)if(Math.hypot(o.x-p.x,o.z-p.z)<o.r+7)d-=200;if(d>far){far=d;best=p}}
+  P.add=o=>{const f={team:-1,caps:0,down:0,help:0,scope:false,low:0,slide1:0,slide:0,x:0,y:0,z:0,a:0,p:0,l:0,v:0,vx:0,vy:0,vz:0,hp:100,max:100,shield:0,safe:0,jam:0,nos:1,boost:false,arm:'',lvl:1,ammo:0,up:parts0(),load:0,gun:0,fire:'',dead:0,kills:0,deaths:0,by:'',byT:-99,bump:0,floor:true,spec:{v:1,h:1,hp:0,n:1},ctl:{face:null,jump:false,low:0,trigger:null,steer:0,gas:0,climb:0,dir:null,boost:false,use:false},...o};f.hp=f.max=life(f);all.set(f.id,f);if(owns(f)||f.core)place(f);return f};
+  const life=f=>f.core?CORE*(foot?1.7:2.2):100+12*(f.spec.hp||0)+20*f.up.plate;P.life=life;
+  P.drop=id=>{const f=all.get(id);if(f&&host())lose(f);all.delete(id)};
+  /* a free spot on foot: not inside anything */
+  const clear=(x,z,r=1)=>!W.solid.some(o=>o.t==='c'?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.abs((x-o.x)*o.c-(z-o.z)*o.s)<o.hx+r&&Math.abs((x-o.x)*o.s+(z-o.z)*o.c)<o.hz+r)&&Math.hypot(x,z)<edge-3&&(kind!=='tlv'||Math.abs(x)<44);
+  function spot(f){
+    if(f.core){const h=homes[f.team],e=Math.sign(h.z);if(foot)return{...h};return{x:h.x,y:h.y,z:h.z+e*(air?6:7.2)}}
+    let best=null,far=-1e9;for(let i=0;i<(foot?24:12);i++){let p;if(teams){const [hx,hy,hz]=HOMES[kind][f.team],h={x:hx,y:hy,z:hz},q=dice()*2*PI,r=(air?26:foot?9:15)*(.45+.55*dice());p={x:h.x+Math.cos(q)*r,z:h.z+Math.sin(q)*r*.7,y:h.y}}else{const q=dice()*2*PI,r=edge*Math.sqrt(dice())*.85;p={x:clamp(Math.cos(q)*r,kind==='tlv'?-42:-1e3,kind==='tlv'?42:1e3),z:Math.sin(q)*r,y:0}}
+      let d=60;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z)*(foes(f,o)?1:3));d=Math.min(d,teams?6:60)+dice();if(foot?!clear(p.x,p.z):W.solid.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<o.r+4&&(!air||Math.abs((o.y??0)-p.y)<o.r+6)))d-=200;if(d>far){far=d;best=p}}
+    return best}
+  function place(f){if(foot||teams||f.core){const p=spot(f);Object.assign(f,p,{a:Math.atan2(p.x,p.z),p:0,l:0,vx:0,vy:0,vz:0,v:air&&!f.core?40:0,hp:f.max,drone:0,shield:0,safe:f.core?0:2.5,jam:0,nos:1,arm:'',lvl:1,ammo:0,load:0,dead:0,down:0,help:0,low:0,slide1:0,fire:'',floor:true,brain:null});const g=GUNS[f.car];if(foot&&g?.arm){f.arm=g.arm;f.ammo=g.n}if(!air)f.y=foot?floor(f.x,f.z,f.core?1:base(f.x,f.z)+.6):ground(f.x,f.z);return}let best=null,far=-1;for(let i=0;i<10;i++){const q=i/10*2*PI+.3+seed%7,r=edge*(i%2?.8:.66),p={x:Math.cos(q)*r,z:Math.sin(q)*r,y:air?45:0};let d=1e9;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z));d=Math.min(d,140)+dice()*12;for(const o of W.solid)if(Math.hypot(o.x-p.x,o.z-p.z)<o.r+7)d-=200;if(d>far){far=d;best=p}}
     Object.assign(f,best,{a:Math.atan2(best.x,best.z),p:0,l:0,vx:0,vy:0,vz:0,v:air?40:0,hp:f.max,shield:0,safe:2.5,jam:0,nos:1,arm:'',lvl:1,ammo:0,load:0,dead:0,fire:'',floor:true,brain:null});if(!air)f.y=ground(f.x,f.z)}
 
   /* ---------- driving ---------- */
@@ -104,72 +171,145 @@ export function makePit({kind,seed=1,owns=()=>true,out=()=>{},fx=()=>{},dice=Mat
     if(f.floor){const e=1.5,a=ground(f.x-s2*e,f.z-c2*e),b=ground(f.x+s2*e,f.z+c2*e),l=ground(f.x-c2,f.z+s2),q=ground(f.x+c2,f.z-s2),cap=.75;f.p=damp(f.p,clamp(Math.atan2(a-b,2*e),-cap,cap)+(sea?.05+vf*.0016:0),12,dt);f.l=damp(f.l,clamp(Math.atan2(q-l,2),-cap,cap)+(sea?f.w*.28:-f.w*.03),10,dt)}
     else{f.p=damp(f.p,clamp(f.vy*.028,-.4,.4),3,dt);f.l=damp(f.l,0,2,dt)}
     f.v=-f.vx*s2-f.vz*c2}
+  /* ---------- on foot ---------- */
+  const hurtBad=f=>f.hp<f.max*.35;P.hurtBad=hurtBad;
+  function walk(f,dt){
+    const c=f.ctl,down=f.down>0;if(f.slide1>0){f.slide1-=dt;if(f.slide1<=0||!f.floor)f.slide1=0}else if(c.low&&!f.low&&f.boost&&f.floor&&f.v>7&&!down){f.slide1=.75;fx('slide',{f})}f.low=down?2:f.slide1>0?1:c.jump||c.boost&&c.gas>.3?0:c.low;if(f.floor===false)f.low=0;
+    const run=c.boost&&!f.low&&!down&&!f.scope&&c.gas>.3&&f.nos>(f.boost?0:.2);f.boost=run;f.nos=clamp(f.nos+(run?-.2:.13)*dt,0,1);
+    const v=6.4*f.spec.v*(1+.06*f.up.engine)*(f.slide1>0?1.25+f.slide1:run?1.5:[1,.52,.26][f.low])*(down?.75:hurtBad(f)?.74:1)*(f.scope?.35:1)*(f.jam>0?.5:1)*(flags.some(q=>q.by===f.id)?.94:1),g=clamp(c.gas,0,1),on=c.dir!==null&&g>0,k=1-Math.exp(-(f.floor?11:2)*dt);
+    f.vx+=((on?-Math.sin(c.dir)*v*g:0)-f.vx)*k;f.vz+=((on?-Math.cos(c.dir)*v*g:0)-f.vz)*k;
+    if(c.face!==null){f.a+=clamp(turnTo(f.a,c.face),-7*dt,7*dt);f.p=damp(f.p,c.climb,9,dt)}
+    if(c.jump&&f.floor&&!down&&(c.low||0)<2){f.vy=8.4;f.floor=false;fx('jump',{f})}
+    /* one direction at a time, so that you slide along what stops you */
+    const up=.62;let x=f.x+f.vx*dt;if(floor(x,f.z,f.y+.2)-f.y>up||ground(x,f.z)-f.y>up){f.vx=0;x=f.x}f.x=x;let z=f.z+f.vz*dt;if(floor(f.x,z,f.y+.2)-f.y>up||ground(f.x,z)-f.y>up){f.vz=0;z=f.z}f.z=z;
+    f.wall=!!solid(f,.42);const r=Math.hypot(f.x,f.z);if(r>edge-1){f.x*=(edge-1)/r;f.z*=(edge-1)/r}if(kind==='tlv')f.x=clamp(f.x,-46,46);
+    f.vy-=23*dt;f.y+=f.vy*dt;const h=floor(f.x,f.z,f.y+.3);if(f.y<=h+(f.floor&&f.vy<=0?.35:0)){if(!f.floor&&f.vy<-7)fx('land',{f,k:-f.vy/20});f.y=h;f.vy=0;f.floor=true}else f.floor=false;
+    f.v=Math.hypot(f.vx,f.vz);if(f.v>.4)f.l=Math.atan2(-f.vx,-f.vz)}
+  /* badly hit in a team: lying on the ground until somebody of the team helps, or until it is over */
+  function lie(f,dt){let mate=null;for(const o of all.values())if(o!==f&&o.team===f.team&&!o.core&&!(o.dead>0)&&!(o.down>0)&&Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z)<2.6&&(!mate||o.car==='medic'))mate=o;f.down-=dt;f.help=clamp(f.help+(mate?dt*(mate.car==='medic'?2.2:1):-dt*2),0,2.2);
+    if(f.help>=2.2){f.down=0;f.help=0;f.hp=f.max*.5;f.safe=1;fx('up',{f,by:mate})}else if(f.down<=0){f.down=0;end(f,f.downBy)}}
   const recent=f=>t-f.byT<6?f.by:'';
 
   /* ---------- damage ---------- */
-  function hurt(f,dmg,by,kindOf){if(f.dead>0||f.safe>0)return;if(f.shield>0)dmg*=.12;if(by&&by!==f.id){f.by=by;f.byT=t}f.hp-=dmg;fx('hurt',{f,dmg,by,kind:kindOf});if(f.hp>0)return;
-    f.hp=0;f.dead=3;f.deaths++;f.fire='';f.boost=false;f.vy=air?4:9.5;const who=by&&by!==f.id?by:recent(f);out(['d',f.id,who]);fell(f,who);
+  function hurt(f,dmg,by,kindOf){if(f.dead>0||f.safe>0)return;if(f.shield>0)dmg*=foot?.3:.12;if(by&&by!==f.id){f.by=by;f.byT=t}f.hp-=dmg;f.hurtT=t;fx('hurt',{f,dmg,by,kind:kindOf});if(f.hp>0)return;
+    if(foot&&teams&&!f.core&&!(f.down>0)&&kindOf!=='head'){f.down=DOWN;f.help=0;f.hp=40;f.downBy=by&&by!==f.id?by:recent(f);f.fire='';f.scope=false;lose(f);fx('down',{f,by:f.downBy});return}
+    end(f,f.down>0&&f.downBy||by)}
+  function end(f,by){
+    f.hp=0;f.down=0;f.scope=false;if(f.core){f.dead=1e9;f.fire='';out(['d',f.id,by]);fell(f,by);return}lose(f);f.dead=teams&&foot?task==='base'?6:4:3;f.deaths++;f.fire='';f.boost=false;f.vy=air?4:foot?2:9.5;const who=by&&by!==f.id?by:recent(f);out(['d',f.id,who]);fell(f,who);
     {const k=PARTS[Math.floor(dice()*3)],id=f.id+'p'+seq++;leave(id,f.x,f.y+(air?0:1.3),f.z,k);out(['o',id,+f.x.toFixed(1),+f.y.toFixed(1),+f.z.toFixed(1),k])}
     const best=PARTS.reduce((a,b)=>f.up[b]>f.up[a]?b:a);if(f.up[best])f.up[best]--;f.max=life(f)}
   function leave(id,x,y,z,k){if(parts.size<30)parts.set(id,{id,x,y,z,k,t:PART_LIFE,part:true})}
-  function fell(f,who){const k=all.get(who);if(k&&owns(k))k.kills++;fx('dead',{f,by:who})}
+  function fell(f,who){const k=all.get(who);if(k&&owns(k)&&!f.core)k.kills++;if(k&&task==='team'&&foes(k,f))score[k.team]++;if(f.core)f.dead=1e9;fx('dead',{f,by:who})}
   /* one of ours hit somebody */
-  function hit(f,o,dmg,k,jam=0){if(o.dead>0||o.safe>0)return;fx('hit',{f:o,by:f.id,kind:k,dmg});if(owns(o)){hurt(o,dmg,f.id,k);if(jam&&!(o.shield>0))o.jam=Math.max(o.jam,jam)}else out(['h',o.id,Math.round(dmg*10)/10,k,f.id,jam])}
-  function blast(f,x,y,z,r,dmg,k,not){for(const o of all.values()){if(o===f||o===not||o.dead>0)continue;const d=Math.hypot(o.x-x,o.y-y,o.z-z);if(d<r+1.5)hit(f,o,dmg*(1-.6*d/(r+1.5)),k)}}
+  function hit(f,o,dmg,k,jam=0){if(o.dead>0||o.safe>0||!foes(f,o))return;fx('hit',{f:o,by:f.id,kind:k,dmg});if(owns(o)){hurt(o,dmg,f.id,k);if(jam&&!(o.shield>0))o.jam=Math.max(o.jam,jam)}else out(['h',o.id,Math.round(dmg*10)/10,k,f.id,jam])}
+  function blast(f,x,y,z,r,dmg,k,not){for(const o of all.values()){if(!foes(f,o)||o===not||o.dead>0)continue;const d=Math.hypot(o.x-x,o.y-y,o.z-z);if(d<r+1.5)hit(f,o,dmg*(1-.6*d/(r+1.5)),k)}}
 
   /* ---------- weapons ---------- */
   const front=(f,o)=>{const dx=o.x-f.x,dy=o.y-f.y,dz=o.z-f.z,d=Math.hypot(dx,dy,dz)||.01,k=air?Math.cos(f.p):1;return{d,cos:(-Math.sin(f.a)*k*dx-Math.cos(f.a)*k*dz+(air?Math.sin(f.p)*dy:0))/(air?d:Math.hypot(dx,dz)||.01)}};
-  function aim(f,cone,reach){let best=null,s=1e9;for(const o of all.values()){if(o===f||o.dead>0||o.safe>0)continue;const {d,cos}=front(f,o);if(d>reach||cos<cone&&d>4)continue;const w=d*(2.2-cos);if(w<s&&sight(f,o)){s=w;best=o}}return best}
-  function gun(f,dt){f.look=(f.look||0)-dt;if(f.look<=0){f.look=.14;f.fire=f.safe>0||f.jam>0?'':aim(f,air?.972:.955,air?125:62)?.id||''}if(!f.fire)return;const o=all.get(f.fire);if(!o||o.dead>0){f.fire='';return}
-    f.gun-=dt;while(f.gun<=0){f.gun+=.1;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z),k=(f.bot?.5:.8)*(1-.5*d/(air?125:62));fx('shot',{f,o});if(dice()<k)f.sum=(f.sum||0)+2.3*(1+.22*f.up.power)}
+  function aim(f,cone,reach){let best=null,s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const {d,cos}=front(f,o);if(d>reach||cos<cone&&d>(foot?1.6:4))continue;const w=d*(2.2-cos)+(o.down>0?45:o.core?30:0);if(w<s&&sight(f,o)){s=w;best=o}}return best}
+  function gun(f,dt){f.look=(f.look||0)-dt;const G=foot?GUNS[f.car]||GUNS.ranger:null,far=G?G.reach:air?125:62,rate=G?G.rate:.1;if(foot&&f.ctl.trigger!==null&&!f.bot&&f.look>0&&!f.ctl.trigger)f.fire='';if(f.look<=0){f.look=.14;f.fire=foot&&f.ctl.trigger===false?'':f.safe>0&&!foot||f.jam>0||f.down>0||f.scope||foot&&f.boost?'':aim(f,air?.972:foot?.965:.955,far)?.id||''}if(!f.fire)return;const o=all.get(f.fire);if(!o||o.dead>0){f.fire='';return}
+    f.gun-=dt;while(f.gun<=0){f.gun+=rate;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z),k=(G?G.hit*(f.bot?.4:1)*(1-.3*clamp((o.v||0)/9,0,1))*[1,1.12,1.25][f.low|0]*(o.core?1.4:[1,.85,.68][o.low|0]):f.bot?.5:.8)*(1-.5*d/far);fx('shot',{f,o});if(dice()<k)f.sum=(f.sum||0)+(G?G.dmg:2.3)*(1+.22*f.up.power)}
     f.tell=(f.tell||0)-dt;if(f.sum&&f.tell<=0){f.tell=.2;hit(f,o,f.sum,'gun');f.sum=0}}
-  function shoot(k,f,to,own,a=f.a,p=f.p,dmg=SHOTS[k].dmg){const s=SHOTS[k],id=f.id+'-'+seq++;shots.push({id,k,own,from:f.id,to,x:f.x-Math.sin(a)*2.4,y:f.y+(air?-.3:1.2),z:f.z-Math.cos(a)*2.4,a,p,v:s.v*(air?1.85:1),t:s.life,s,dmg})}
+  const SH=foot?THROWN:SHOTS,ahead=foot?.9:2.4;function shoot(k,f,to,own,a=f.a,p=f.p,dmg=SH[k].dmg){const s=SH[k],id=f.id+'-'+seq++;shots.push({id,k,own,from:f.id,to,x:f.x-Math.sin(a)*ahead,y:f.y+(air?-.3:foot?1.45:1.2),z:f.z-Math.cos(a)*ahead,a,p,v:s.v*(air?1.85:1),t:s.life,s,dmg})}
   /* fires the weapon that was picked up; own: by us, or only the picture of somebody else's */
   P.use=(f,own=true,to0,k=f.arm,at,lvl=f.lvl)=>{
-    if(own){if(!k||f.load>0||f.dead>0||f.jam>0)return false;f.load=ARMS[k].cool}
-    const m=BETTER[lvl-1]*(1+.15*f.up.power),wide=(n,by)=>Array.from({length:n},(_,i)=>(i-(n-1)/2)*by),g=at||f,to=to0??(['missile','swarm','plasma'].includes(k)?aim(f,.5,air?170:110)?.id||'':['laser'].includes(k)?aim(f,air?.96:.94,air?190:130)?.id||'':'');fx('use',{f,k,to,lvl});
-    const flat=air?g.p:sea?0:null,o=all.get(to),pitch=flat??(o?Math.atan2(o.y-f.y,Math.hypot(o.x-f.x,o.z-f.z)):clamp(f.p,-.3,.3));
-    if(k==='missile'||k==='plasma')for(const q of wide(lvl,.24))shoot(k,f,to,own,g.a+q,pitch,SHOTS[k].dmg*m*[1,.65,.55][lvl-1]);
-    if(k==='shell')shoot(k,f,to,own,g.a,pitch,SHOTS[k].dmg*m);
-    if(k==='swarm')wide(4+2*lvl,.2).forEach((q,i)=>shoot('swarm',f,to,own,g.a+q,pitch+(air?(i%2?.2:-.1):.12+.06*(i%2)),9*m*[1,.85,.8][lvl-1]));
-    if(k==='mine'&&own)for(const q of wide(lvl,4)){const id=f.id+'m'+seq++,x=f.x+Math.sin(f.a)*4.4+Math.cos(f.a)*q,z=f.z+Math.cos(f.a)*4.4-Math.sin(f.a)*q;{mines.set(id,{id,from:f.id,x,z,dmg:38*(1+.15*f.up.power),y:air?f.y:ground(x,z)+.4,t:40,arm:.6});out(['m',id,+x.toFixed(1),+(air?f.y:0).toFixed(1),+z.toFixed(1),f.id])}}
+    if(own){if(!k||f.load>0||f.dead>0||f.jam>0||f.down>0)return false;f.load=ARMS[k].cool}
+    const m=BETTER[lvl-1]*(1+.15*f.up.power),wide=(n,by)=>Array.from({length:n},(_,i)=>(i-(n-1)/2)*by),g=at||f;let to=to0??(k==='minigun'?aim(f,foot?.94:.93,(foot?55:75)*(air?2:1))?.id||'':['missile','swarm','plasma','frost','flak','strike'].includes(k)?aim(f,.5,air?170:110)?.id||'':['laser'].includes(k)?aim(f,air?.96:.94,air?190:foot?90:130)?.id||'':k==='sniper'&&!f.scope?aim(f,.985,130)?.id||'':'');fx('use',{f,k,to,lvl});
+    const flat=air?g.p:sea?0:null,o=all.get(to),pitch=flat??(o?Math.atan2(o.y-f.y,Math.hypot(o.x-f.x,o.z-f.z)):clamp(f.p,foot?-.8:-.3,foot?.8:.3));
+    if(k==='missile'||k==='plasma'||k==='frost'||k==='flak')for(const q of wide(lvl,.24))shoot(k,f,to,own,g.a+q,pitch,SH[k].dmg*m*[1,.65,.55][lvl-1]);
+    if(k==='shell')shoot(k,f,to,own,g.a,pitch,SH[k].dmg*m);
+    if(k==='grenade')for(const q of wide(lvl,.16))shoot(k,f,to,own,g.a+q,f.bot&&o?.5*Math.asin(clamp(SH[k].g*Math.hypot(o.x-f.x,o.z-f.z)/SH[k].v**2,0,.95))-.03:clamp(f.p+.22,-.6,1.1),SH[k].dmg*m);
+    /* bombs from the sky, one after the other, around the target or 35 metres ahead */
+    if(k==='strike'){const x=o?o.x+(o.vx||0)*.8:g.x-Math.sin(g.a)*35,z=o?o.z+(o.vz||0)*.8:g.z-Math.cos(g.a)*35,y=ground(x,z);fx('mark',{x,y,z,r:foot?6:13});for(let i=0;i<5+2*lvl;i++){shoot(k,f,'',own,0,-PI/2,SH[k].dmg*m);const q=i*2.4,r=Math.sqrt(i)*(foot?2:4.4);Object.assign(shots[shots.length-1],{x:x+Math.cos(q)*r,z:z+Math.sin(q)*r,y:y+46+i*(foot?7:9)})}}
+    if(k==='drone')f.drone=10+4*lvl;
+    if(k==='shotgun')fx('spread',{f});
+    if(k==='minigun'){if(own){if(o){fx('shot',{f,o});f.burst=(f.burst||0)+1;if(f.burst%3===0&&dice()<(f.bot?.6:.85)*(1-.4*clamp(Math.hypot(o.x-f.x,o.z-f.z)/75,0,1)))hit(f,o,(foot?19:9)*m,k)}else fx('blank',{f})}else for(let i=0;i<3;i++)if(o)fx('shot',{f,o})}
+    if(k==='swarm')wide(4+2*lvl,.2).forEach((q,i)=>shoot('swarm',f,to,own,g.a+q,pitch+(air?(i%2?.2:-.1):.12+.06*(i%2)),SH.swarm.dmg*m*[1,.85,.8][lvl-1]));
+    if(k==='mine'&&own)for(const q of wide(lvl,4)){const id=f.id+'m'+seq++,B=foot?1:4.4,W1=foot?q*.4:q,x=f.x+Math.sin(f.a)*B+Math.cos(f.a)*W1,z=f.z+Math.cos(f.a)*B-Math.sin(f.a)*W1;{mines.set(id,{id,from:f.id,x,z,dmg:(foot?85:38)*(1+.15*f.up.power),y:air?f.y:foot?floor(x,z,f.y+.3)+.2:ground(x,z)+.4,t:40,arm:.6});out(['m',id,+x.toFixed(1),+(air||foot?mines.get(id).y:0).toFixed(1),+z.toFixed(1),f.id])}}
     if(own){
-      if(k==='laser'&&to){fx('beam',{f,o});hit(f,o,30*m,k)}else if(k==='laser')fx('beam',{f,o:null});
-      if(k==='flame'){fx('fire',{f});for(const o of all.values())if(o!==f&&!(o.dead>0)){const q=front(f,o);if(q.d<(air?34:17)*(.85+.15*lvl)&&q.cos>.86)hit(f,o,3.6*m,k)}}
-      if(k==='shock'){fx('ring',{f});for(const o of all.values())if(o!==f&&!(o.dead>0)&&Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z)<(air?46:28)*(.85+.15*lvl))hit(f,o,16*m,k,2.6)}
-      if(k!=='mine'&&(k!=='flame'||f.ammo%3===0))out(['f',f.id,k,to,lvl]);if(--f.ammo<=0){f.arm='';f.ammo=0;f.lvl=1}}
-    else{if(k==='laser')fx('beam',{f,o});if(k==='flame')fx('fire',{f});if(k==='shock')fx('ring',{f})}
+      if(k==='cover'){const x=g.x-Math.sin(g.a)*1.5,z=g.z-Math.cos(g.a)*1.5;if(own)wall(f.id+'w'+(seq++),x,floor(x,z,g.y+.3),z,g.a,true)}
+      if(k==='sniper'){let o1=null,head=false;if(f.scope){[o1,head]=line(f)}else{o1=all.get(to);if(o1&&dice()>(f.bot?.62:.85)*(1-.25*clamp((o1.v||0)/9,0,1))*[1,.88,.72][o1.low|0])o1=null}fx('beam',{f,o:o1,k});if(o1)hit(f,o1,(head?170:f.scope?74:52)*m,head?'head':k);to=o1?.id||''}
+      if(k==='laser'&&to){fx('beam',{f,o});hit(f,o,(foot?46:30)*m,k)}else if(k==='laser')fx('beam',{f,o:null});
+      if(k==='flame'){fx('fire',{f});for(const o of all.values())if(foes(f,o)&&!(o.dead>0)){const q=front(f,o);if(q.d<(air?34:foot?11:17)*(.85+.15*lvl)&&q.cos>.86&&(!foot||sight(f,o)))hit(f,o,(foot?7:3.6)*m,k)}}
+      if(k==='shotgun')for(const o of all.values())if(foes(f,o)&&!(o.dead>0)){const q=front(f,o),far=foot?17:air?60:26;if(q.d<far&&q.cos>(foot?.9:.86)&&sight(f,o))hit(f,o,(foot?95:30)*m*(1-.75*q.d/far),k)}
+      if(k==='shock'){fx('ring',{f});for(const o of all.values())if(foes(f,o)&&!(o.dead>0)&&Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z)<(air?46:foot?14:28)*(.85+.15*lvl))hit(f,o,16*m,k,2.6)}
+      if(k!=='mine'&&(k!=='flame'||f.ammo%3===0)&&(k!=='minigun'||f.ammo%4===0))out(['f',f.id,k,to,lvl]);if(--f.ammo<=0){f.arm='';f.ammo=0;f.lvl=1;f.scope=false;f.refill=7}}
+    else{if(k==='laser'||k==='sniper')fx('beam',{f,o,k});if(k==='flame')fx('fire',{f});if(k==='shock')fx('ring',{f})}
     return true};
+  /* a small helper that circles its owner and shoots at whoever is near */
+  function buzz(f,dt){f.drone-=dt;if((f.dgun=(f.dgun||0)-dt)>0||f.dead>0||f.down>0)return;f.dgun=.3;let best=null,s=foot?28:air?120:46;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z);if(d<s&&sight(f,o)){s=d;best=o}}if(best){fx('zap',{f,o:best});if(owns(f))hit(f,best,foot?8:4.5,'drone')}}
+  /* a steel wall that somebody has put up: it stands for half a minute */
+  function wall(id,x,y,z,a,tell){const c=Math.cos(a),s=Math.sin(a),o={t:'b',x,z,hx:1.15,hz:.16,a,c,s,r:1.17,top:y+1.55,low:y-1,kind:'wall',id,y,t1:t+30};W.solid.push(o);if(tell)out(['w',id,+x.toFixed(2),+y.toFixed(2),+z.toFixed(2),+a.toFixed(3)]);fx('wall',{x,y,z})}
+  /* what a scoped shot meets: the body, or the head */
+  function line(f){const c=Math.cos(f.p),dx=-Math.sin(f.a)*c,dy=Math.sin(f.p),dz=-Math.cos(f.a)*c,ex=f.x,ey=f.y+EYES[f.low|0]+.17,ez=f.z;let best=null,at=1e9,top=false;
+    for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const k=(o.x-ex)*dx+(o.z-ez)*dz+(o.y+TALLS[o.low|0]/2-ey)*dy;if(k<0||k>260||k>at)continue;const px=ex+dx*k-o.x,py=ey+dy*k-o.y,pz=ez+dz*k-o.z,w=Math.hypot(px,pz),low=o.down>0?2:o.low|0,tall=o.core?3:TALLS[low],wide=o.core?2.4:low===2?.75:.5;if(w>wide+k*.0025||py<-.1||py>tall||!sight(f,o,EYES[f.low|0]+.17,py))continue;best=o;at=k;top=!o.core&&!(o.down>0)&&py>HEADS[low]&&w<.3+k*.0012}
+    return[best,top]}P.line=line;
   function fly(dt){for(let i=shots.length-1;i>=0;i--){const b=shots[i],o=b.to&&all.get(b.to);b.t-=dt;
-      if(o&&!(o.dead>0)&&b.s.turn){const dx=o.x-b.x,dz=o.z-b.z,dy=o.y+(air?0:.8)-b.y,k=b.s.turn*dt*(air?.8:1);b.a+=clamp(turnTo(b.a,Math.atan2(-dx,-dz)),-k,k);b.p+=clamp(Math.atan2(dy,Math.hypot(dx,dz))-b.p,-k*1.4,k*1.4)}
-      const c=Math.cos(b.p);b.x-=Math.sin(b.a)*c*b.v*dt;b.z-=Math.cos(b.a)*c*b.v*dt;b.y+=Math.sin(b.p)*b.v*dt;fx('trail',b);let boom=b.t<=0,got=null;
-      if(!boom)for(const f of all.values()){if(f.id===b.from||f.dead>0)continue;if(Math.hypot(f.x-b.x,f.y+(air?0:.8)-b.y,f.z-b.z)<b.s.r+(air?1.4:0)){got=f;boom=true;break}}
-      if(!boom&&!air){const g=base(b.x,b.z);if(b.y<g+.2){if(b.s.turn&&b.t>.4&&g-b.y<1.2){b.y=g+.5;b.p=Math.max(b.p,.12)}else boom=true}}
-      if(!boom)for(const w of W.solid)if(b.y<w.top&&b.y>w.low&&Math.hypot(b.x-w.x,b.z-w.z,w.t==='s'?b.y-w.y:0)<(w.t==='b'?Math.min(w.hx,w.hz):w.r)){boom=true;break}
+      if(o&&!(o.dead>0)&&b.s.turn){const dx=o.x-b.x,dz=o.z-b.z,dy=o.y+(air?0:foot?1.1:.8)-b.y,k=b.s.turn*dt*(air?.8:1);b.a+=clamp(turnTo(b.a,Math.atan2(-dx,-dz)),-k,k);b.p+=clamp(Math.atan2(dy,Math.hypot(dx,dz))-b.p,-k*1.4,k*1.4)}
+      if(b.s.g){const vy=Math.sin(b.p)*b.v-b.s.g*dt,h=Math.cos(b.p)*b.v;b.v=Math.hypot(vy,h);b.p=Math.atan2(vy,h)}const c=Math.cos(b.p);b.x-=Math.sin(b.a)*c*b.v*dt;b.z-=Math.cos(b.a)*c*b.v*dt;b.y+=Math.sin(b.p)*b.v*dt;fx('trail',b);let boom=b.t<=0,got=null;
+      if(!boom)for(const f of all.values()){if(f.id===b.from||f.dead>0||all.get(b.from)&&!foes(all.get(b.from),f))continue;if(Math.hypot(f.x-b.x,f.y+(air?0:.8)-b.y,f.z-b.z)<b.s.r+(air?1.4:0)){got=f;boom=true;break}}
+      if(!boom&&!air){const g=foot?floor(b.x,b.z,b.y):base(b.x,b.z);if(b.y<g+.2){if(b.s.g){b.y=g+.2;b.p=Math.abs(b.p)*.6;b.v*=.45}else if(b.s.turn&&b.t>.4&&g-b.y<1.2){b.y=g+.5;b.p=Math.max(b.p,.12)}else boom=true}}
+      if(!boom)for(const w of W.solid)if(b.y<w.top&&b.y>w.low&&(w.t==='b'?Math.abs((b.x-w.x)*w.c-(b.z-w.z)*w.s)<w.hx&&Math.abs((b.x-w.x)*w.s+(b.z-w.z)*w.c)<w.hz:Math.hypot(b.x-w.x,b.z-w.z,w.t==='s'?b.y-w.y:0)<w.r)){boom=true;break}
       if(!boom)continue;shots.splice(i,1);fx('boom',{x:b.x,y:b.y,z:b.z,k:b.k,got});if(!b.own)continue;const f=all.get(b.from);if(!f)continue;if(got)hit(f,got,b.dmg,b.k,b.s.jam);if(b.s.blow)blast(f,b.x,b.y,b.z,b.s.blow,b.dmg*.7,b.k,got)}
     for(const m of mines.values()){m.t-=dt;m.arm-=dt;if(!air&&sea)m.y=waveAt(m.x,m.z,t)+.2;const f=all.get(m.from);if(m.t<=0||!f){mines.delete(m.id);continue}if(m.arm>0||!owns(f))continue;
-      for(const o of all.values())if(!(o.dead>0)&&(o!==f||m.arm<-3)&&Math.hypot(o.x-m.x,o.y-m.y,o.z-m.z)<(air?7:3.1)){if(o===f)continue;mines.delete(m.id);out(['x',m.id]);fx('boom',{x:m.x,y:m.y,z:m.z,k:'mine',got:o});hit(f,o,m.dmg||38,'mine');blast(f,m.x,m.y,m.z,6,18,'mine',o);break}}}
+      for(const o of all.values())if(!(o.dead>0)&&foes(f,o)&&!o.core&&Math.hypot(o.x-m.x,o.y-m.y,o.z-m.z)<(air?7:foot?1.8:3.1)){mines.delete(m.id);out(['x',m.id]);fx('boom',{x:m.x,y:m.y,z:m.z,k:'mine',got:o});hit(f,o,m.dmg||38,'mine');blast(f,m.x,m.y,m.z,foot?4:6,foot?40:18,'mine',o);break}}}
 
   /* ---------- crates ---------- */
-  function collect(f){for(const p of pads){if(p.back>t)continue;const py=sea?waveAt(p.x,p.z,t)+1:p.y;if(Math.hypot(f.x-p.x,f.z-p.z)>(air?9:3.4)||Math.abs(f.y-py)>(air?9:4))continue;const k=what(p),g=gold(p);p.back=t+(g?GOLD_BACK:PAD_BACK);out(['p',p.i,f.id]);give(f,k,g?3:1);fx('got',{f,p,k,g})}
-    for(const p of parts.values()){if(sea)p.y=waveAt(p.x,p.z,t)+1;if(Math.hypot(f.x-p.x,f.z-p.z)>(air?9:3.6)||Math.abs(f.y-p.y)>(air?9:4.5)||p.t>PART_LIFE-.7)continue;parts.delete(p.id);out(['t',p.id,f.id]);better(f,p.k);fx('got',{f,p,k:p.k})}}
+  function collect(f){for(const p of pads){if(p.back>t)continue;const py=sea?waveAt(p.x,p.z,t)+1:p.y;if(Math.hypot(f.x-p.x,f.z-p.z)>(air?9:foot?1.7:3.4)||Math.abs(f.y-py)>(air?9:foot?2.2:4))continue;const k=what(p),g=gold(p);p.back=t+(g?GOLD_BACK:PAD_BACK);out(['p',p.i,f.id]);give(f,k,g?3:1);fx('got',{f,p,k,g})}
+    for(const p of parts.values()){if(sea)p.y=waveAt(p.x,p.z,t)+1;if(Math.hypot(f.x-p.x,f.z-p.z)>(air?9:foot?1.8:3.6)||Math.abs(f.y-p.y)>(air?9:foot?2.4:4.5)||p.t>PART_LIFE-.7)continue;parts.delete(p.id);out(['t',p.id,f.id]);better(f,p.k);fx('got',{f,p,k:p.k})}}
   function better(f,k){if(f.up[k]<TOPS)f.up[k]++;const m=life(f);f.hp=Math.min(m,f.hp+(m-f.max)+(k==='plate'?15:8));f.max=m}
   function give(f,k,by=1){if(k==='repair')f.hp=Math.min(f.max,f.hp+50);else if(k==='shield')f.shield=8;else if(k==='turbo')f.nos=1;else if(f.arm===k){f.lvl=Math.min(3,f.lvl+by);f.ammo=Math.min(ARMS[k].n*3,f.ammo+ARMS[k].n)}else{f.arm=k;f.lvl=by;f.ammo=ARMS[k].n+(by>1?ARMS[k].n:0);f.load=.25}if(k==='turbo'){f.hp=Math.min(f.max,f.hp+12)}}
   P.give=give;P.better=better;P.hurt=hurt;P.place=place;
 
   /* two vehicles can't be in one place; whoever drives into the other does the damage */
-  function touch(f){for(const o of all.values()){if(o===f||o.dead>0)continue;const dx=f.x-o.x,dy=f.y-o.y,dz=f.z-o.z,d=Math.hypot(dx,dy,dz),min=air?4.6:3.1;if(d>min||d<.01)continue;const nx=dx/d,nz=dz/d,k=owns(o)?.5:1;f.x+=nx*(min-d)*k;f.z+=nz*(min-d)*k;if(air)f.y+=dy/d*(min-d)*k;
-      const mine=-(f.vx*nx+f.vz*nz),his=(o.vx||0)*nx+(o.vz||0)*nz,close=mine+his;if(close>0){f.vx+=nx*close*.7;f.vz+=nz*close*.7}if(close>11&&f.bump<=0){f.bump=.7;fx('ram',{f,o,k:close/40});if(mine>his)hit(f,o,clamp(close*(f.boost?.8:.4),4,40),'ram');else if(air)hurt(f,8,o.id,'ram')}}}
+  function touch(f){if(foot){for(const o of all.values()){if(o===f||o.dead>0||o.down>0||f.down>0||Math.abs(o.y-f.y)>1.7)continue;const dx=f.x-o.x,dz=f.z-o.z,d=Math.hypot(dx,dz),m=o.core?2.7:.75;if(d<m&&d>.001){const k=(m-d)/d*(o.core?1:.5);f.x+=dx*k;f.z+=dz*k}}return}
+    for(const o of all.values()){if(o===f||o.dead>0)continue;const dx=f.x-o.x,dy=f.y-o.y,dz=f.z-o.z,d=Math.hypot(dx,dy,dz),min=o.core?(air?7:4.4):air?4.6:3.1;if(d>min||d<.01)continue;const nx=dx/d,nz=dz/d,k=owns(o)&&!o.core?.5:1;f.x+=nx*(min-d)*k;f.z+=nz*(min-d)*k;if(air)f.y+=dy/d*(min-d)*k;
+      const mine=-(f.vx*nx+f.vz*nz),his=(o.vx||0)*nx+(o.vz||0)*nz,close=mine+his;if(close>0){f.vx+=nx*close*.7;f.vz+=nz*close*.7}if(close>11&&f.bump<=0){f.bump=.7;fx('ram',{f,o,k:close/40});if(o.core)hit(f,o,12,'ram');else if(mine>his)hit(f,o,clamp(close*(f.boost?.8:.4),4,40),'ram');else if(air)hurt(f,8,o.id,'ram')}}}
 
   /* ---------- bots ---------- */
+  /* what the mission asks of this bot: a place to go to, or somebody to go for. Some guard, most attack. */
+  function wish(f,b){
+    const role=b.role??=dice(),me=f.team,them=1-me;if(!teams)return null;
+    if(task==='flag'){const own=flags[me],his=flags[them];if(his.by===f.id)return{go:homes[me],must:true};if(own.by&&(role<.5||Math.hypot(own.x-f.x,own.z-f.z)<40))return{foe:own.by};if(!own.by&&!own.home&&role<.75)return{go:own,must:true};if(role>.32&&!his.by)return{go:his,must:true};if(his.by)return{go:his,loose:true};return role<(foot?.12:.3)?{go:homes[me],loose:true}:null}
+    if(task==='zone'&&role>.2){const q=(b.spin??=dice()*6.3),k=zone.r*.6*role;return{go:{x:zone.x+Math.cos(q)*k,y:zone.y,z:zone.z+Math.sin(q)*k},must:!f.inZone}}
+    if(task==='base')return role>(foot?.2:.35)?{foe:'c'+them}:{go:homes[me],loose:true};
+    return null}
+  /* the way on foot: squares of two metres, the short way around walls */
+  const M=Math.ceil(edge)+2,NAV=foot?(()=>{const g=new Uint8Array(M*M);for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=i*2-M+1,z=j*2-M+1;g[j*M+i]=clear(x,z,.75)&&!W.ramps.some(o=>Math.hypot(o.x-x,o.z-z)<6&&ground(x,z)-o.base>.7)?0:1}return g})():null,cell=v=>clamp(Math.round((v+M-1)/2),0,M-1),cost=foot?new Float32Array(M*M):null,from=foot?new Int32Array(M*M):null;
+  function way(ax,az,bx,bz){
+    const free=k=>!NAV[k],snap=(x,z)=>{const i=cell(x),j=cell(z);if(free(j*M+i))return j*M+i;let b=-1,s=1e9;for(let r=1;r<7&&b<0;r++)for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u++){const a=i+u,c=j+v;if(a<0||c<0||a>=M||c>=M||!free(c*M+a))continue;const d=u*u+v*v;if(d<s){s=d;b=c*M+a}}return b},S=snap(ax,az),E=snap(bx,bz);if(S<0||E<0||S===E)return[];
+    cost.fill(1e9);const heap=[],ex=E%M,ez=E/M|0,h=k=>{const u=Math.abs(k%M-ex),v=Math.abs((k/M|0)-ez);return Math.max(u,v)+.41*Math.min(u,v)},push=(k,p)=>{let i=heap.push([p,k])-1;while(i){const q=i-1>>1;if(heap[q][0]<=heap[i][0])break;[heap[q],heap[i]]=[heap[i],heap[q]];i=q}},pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=heap[i][0])break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c}}return r[1]};
+    cost[S]=0;from[S]=-1;push(S,h(S));let n=0;while(heap.length&&n++<6000){const k=pop();if(k===E)break;const i=k%M,j=k/M|0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v||i+u<0||j+v<0||i+u>=M||j+v>=M)continue;const q=(j+v)*M+i+u;if(NAV[q]||u&&v&&(NAV[j*M+i+u]||NAV[(j+v)*M+i]))continue;const c=cost[k]+(u&&v?1.41:1);if(c<cost[q]-.001){cost[q]=c;from[q]=k;push(q,c+h(q))}}}
+    if(cost[E]>1e8)return[];const out=[];for(let k=E;k>=0&&out.length<300;k=from[k])out.push([k%M*2-M+1,(k/M|0)*2-M+1]);return out.reverse()}P.way=way;
+  const open=(f,p)=>{const d=Math.hypot(p[0]-f.x,p[1]-f.z),n=Math.ceil(d);for(let i=1;i<=n;i++)if(NAV[cell(f.z+(p[1]-f.z)*i/n)*M+cell(f.x+(p[0]-f.x)*i/n)])return false;return true};
+  function march(f,dt){
+    const b=f.brain??={think:0,path:[],plan:0,side:dice()<.5?-1:1,flip:0,wait:rnd(1,3),nerve:rnd(.5,1),stuck:0},c=f.ctl;b.think-=dt;b.wait-=dt;b.flip-=dt;b.plan-=dt;c.jump=false;
+    if(b.flip<0){b.flip=rnd(.7,2.2);b.side*=-1}
+    if(b.think<0){b.think=rnd(.2,.4);let foe=null,s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const d=Math.hypot(o.x-f.x,o.z-f.z),see=d<95&&sight(f,o),w=d+(see?0:70)+(o.down>0?50:0)+(o.core?35:0);if(w<s){s=w;foe=o;b.see=see}}b.foe=foe?.id||'';
+      const w=wish(f,b);b.must=false;let go=foe;if(w?.foe&&all.get(w.foe)){go=all.get(w.foe);b.must=!!go.core}else if(w?.go&&!(w.loose&&Math.hypot(w.go.x-f.x,w.go.z-f.z)<14)){go=w.go;b.must=!!w.must}
+      /* around the side and not through the middle, where everybody is */
+      if(go&&(b.must||go.core)&&!flags.some(q=>q.by===f.id&&Math.abs(f.z)<30)&&Math.abs(go.z-f.z)>edge*.85&&Math.abs(f.z)>12){b.lane??=[-1,1,0][Math.floor(dice()*3)];if(b.lane)go={x:b.lane*(kind==='tlv'?42:44),z:f.z*.3}}else b.lane=undefined;
+      if(!f.arm||hurtBad(f)){let q=hurtBad(f)?60:b.must?10:34;for(const p of[...pads,...parts.values()]){if(!p.part&&(p.back>t||p.y-base(p.x,p.z)>2))continue;const k=p.part?'':what(p),d=Math.hypot(p.x-f.x,p.z-f.z)*(hurtBad(f)&&k==='repair'?.5:1);if(d<q){q=d;go=p}}}
+      for(const o of all.values())if(o.team===f.team&&f.team>=0&&o.down>0&&Math.hypot(o.x-f.x,o.z-f.z)<26&&b.role>.3&&!flags.some(q=>q.by===f.id)){go=o;b.must=true}
+      b.go=go&&{x:go.x,z:go.z,own:go===foe&&!go.core,core:!!go.core}}
+    const foe=all.get(b.foe),d=foe?Math.hypot(foe.x-f.x,foe.z-f.z):1e9,see=foe&&!(foe.dead>0)&&b.see&&d<90;if(!b.go){c.gas=0;c.dir=null;c.face=null;return}
+    if(b.plan<0||!b.path.length&&Math.hypot(b.go.x-f.x,b.go.z-f.z)>3){b.plan=rnd(1,1.7);b.path=way(f.x,f.z,b.go.x,b.go.z)}
+    while(b.path.length>1&&Math.hypot(b.path[0][0]-f.x,b.path[0][1]-f.z)<1.6)b.path.shift();let next=b.path[0];for(let i=Math.min(5,b.path.length-1);i>0;i--)if(open(f,b.path[i])){next=b.path[i];break}
+    const gd=Math.hypot(b.go.x-f.x,b.go.z-f.z);let dir=next&&b.path.length>1?Math.atan2(f.x-next[0],f.z-next[1]):Math.atan2(f.x-b.go.x,f.z-b.go.z),gas=1;const reach=(GUNS[f.car]||GUNS.ranger).reach*(f.arm==='sniper'?1.5:.6);
+    if(see&&b.go.own){const at=Math.atan2(f.x-foe.x,f.z-foe.z);if(d<reach*.35)dir=at+PI-b.side*.7;else if(d<reach)dir=at+b.side*1.45;gas=.85}else if(see&&d<34)dir+=b.side*.35;
+    if(gd<(b.go.core?9:1.2)&&!b.go.own)gas=0;c.dir=dir;c.gas=gas;c.boost=!see&&gd>18&&f.nos>.4||f.boost&&!see&&f.nos>.05;
+    if(see){const lead=d/90;c.face=Math.atan2(f.x-foe.x-(foe.vx||0)*lead,f.z-foe.z-(foe.vz||0)*lead);c.climb=clamp(Math.atan2(foe.y-f.y,d),-.7,.7);if(d<30&&dice()<dt*.25)c.jump=true}else{c.face=dir;c.climb=0}
+    if((b.duckT=(b.duckT||0)-dt)<0){b.duckT=rnd(1,2.6);b.duck=see&&d>16&&dice()<(f.car==='sniper'?.6:.35)&&sight(f,foe,EYES[1])?1:0}c.low=see&&!b.must?b.duck:0;
+    if(gas>.3&&f.v<.6&&f.floor){b.stuck+=dt;if(b.stuck>.45){c.jump=true;b.stuck=0;b.plan=0;b.side*=-1}}else b.stuck=0;
+    if(f.arm&&b.wait<=0&&foe&&see){const q=front(f,foe),A=ARMS[f.arm];let go=false;if(f.arm==='cover')go=d<45&&d>12&&b.duck>0;else if(f.arm==='mine')go=d<14||dice()<dt*.2;else if(f.arm==='shock')go=d<11;else if(f.arm==='flame')go=d<9&&q.cos>.85;else if(f.arm==='shotgun')go=d<11&&q.cos>.93;else if(f.arm==='grenade')go=d<24&&d>6;else go=d<A.reach*.8&&q.cos>(f.arm==='missile'||f.arm==='swarm'?.93:.985);if(go&&P.use(f))b.wait=f.arm==='flame'||f.arm==='minigun'?0:f.arm==='sniper'?rnd(1.2,2.6):rnd(1,3)}}
   function think(f,dt){
     const b=f.brain??={goal:null,till:0,think:0,back:0,stuck:0,side:dice()<.5?-1:1,nerve:rnd(.35,.85),wait:rnd(1,3)},c=f.ctl;b.think-=dt;b.wait-=dt;b.back-=dt;
-    let foe=b.foe&&all.get(b.foe);if(foe&&(foe.dead>0||foe===f))foe=null;
+    let foe=b.foe&&all.get(b.foe);if(foe&&(foe.dead>0||!foes(f,foe)))foe=null;const w=wish(f,b);if(w?.foe&&all.get(w.foe)&&!(all.get(w.foe).dead>0)){foe=all.get(w.foe);b.foe=foe.id;b.till=t+2}
     if(b.think<=0||!foe){b.think=rnd(.25,.4);
-      if(!foe||t>b.till){let s=1e9;for(const o of all.values()){if(o===f||o.dead>0)continue;let w=Math.hypot(o.x-f.x,o.z-f.z)+rnd(0,30)-(o.id===recent(f)?25:0);for(const e of all.values())if(e!==f&&e.brain?.foe===o.id)w+=o.bot?14:38;if(w<s){s=w;foe=o}}b.foe=foe?.id;b.till=t+rnd(4,8)}
-      let pad=null,s=f.hp<f.max*.45?170:f.arm?22:95;for(const p of pads){if(p.back>t)continue;const k=what(p),d=Math.hypot(p.x-f.x,p.z-f.z)*(f.hp<f.max*.45&&(k==='repair'||k==='shield')?.45:1);if(d<s){s=d;pad=p}}for(const p of parts.values()){const d=Math.hypot(p.x-f.x,p.z-f.z)*.7;if(d<Math.max(s,45)&&d<60&&d<(pad?s:60)){s=d;pad=p}}b.pad=pad}
+      if(!foe||t>b.till){let s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0)continue;let w=(o.core?60:0)+Math.hypot(o.x-f.x,o.z-f.z)+rnd(0,30)-(o.id===recent(f)?25:0);for(const e of all.values())if(e!==f&&e.brain?.foe===o.id)w+=o.bot?14:38;if(w<s){s=w;foe=o}}b.foe=foe?.id;b.till=t+rnd(4,8)}
+      let pad=null,s=w?.must?26:f.hp<f.max*.45?170:f.arm?22:95;for(const p of pads){if(p.back>t)continue;const k=what(p),d=Math.hypot(p.x-f.x,p.z-f.z)*(f.hp<f.max*.45&&(k==='repair'||k==='shield')?.45:1);if(d<s){s=d;pad=p}}for(const p of parts.values()){const d=Math.hypot(p.x-f.x,p.z-f.z)*.7;if(d<Math.max(s,45)&&d<60&&d<(pad?s:60)){s=d;pad=p}}b.pad=pad}
     if(b.pad?.part&&!parts.has(b.pad.id))b.pad=null;
-    const goal=b.pad||foe;if(!goal){c.dir=f.a;c.gas=.6;c.boost=false;return}
+    const far=w?.go&&Math.hypot(w.go.x-f.x,w.go.z-f.z),goal=b.pad||(w?.go&&(w.must||far>30)?w.go:foe);if(!goal){c.dir=f.a;c.gas=.6;c.boost=false;return}
     let gx=goal.x,gz=goal.z,gy=goal.y;const dist=Math.hypot(gx-f.x,gz-f.z);
     if(goal===foe){const lead=clamp(dist/60,0,1)*.6;gx+=(foe.vx||0)*lead;gz+=(foe.vz||0)*lead;if(dist<(air?26:9)){const q=f.a+b.side*.9;gx=f.x-Math.sin(q)*30;gz=f.z-Math.cos(q)*30;gy=f.y+(air?14*b.side:0)}}
     /* up to the fort: only by one of the four roads */
@@ -177,30 +317,37 @@ export function makePit({kind,seed=1,owns=()=>true,out=()=>{},fx=()=>{},dice=Mat
       else if(gr>=31&&r>33){const dx=gx-f.x,dz=gz-f.z,L=dx*dx+dz*dz||1,k=clamp(-(f.x*dx+f.z*dz)/L,0,1),px=f.x+dx*k,pz=f.z+dz*k,d=Math.hypot(px,pz);if(d<36&&k>0){const q=Math.atan2(f.z,f.x),s=turnTo(q,Math.atan2(gz,gx))>0?1:-1;gx=Math.cos(q+s*.7)*Math.max(48,r);gz=Math.sin(q+s*.7)*Math.max(48,r)}}}
     let dir=Math.atan2(f.x-gx,f.z-gz);
     /* around whatever stands in the way */
-    const look=8+Math.abs(f.v)*(air?1.5:.75),sx=-Math.sin(dir),sz=-Math.cos(dir);let near=look,turn=0,lift=0;for(const o of W.solid){if(f.y>o.top+(air?4:0)||f.y+2<o.low-(air?4:0))continue;const dx=o.x-f.x,dz=o.z-f.z,al=dx*sx+dz*sz;if(al<0||al-o.r>near)continue;const off=dx*sz-dz*sx,room=o.r+(air?7:3.2);if(Math.abs(off)>room||al-o.r>dist&&goal!==foe)continue;near=Math.max(0,al-o.r);const s=off>0?1:-1;turn=s*Math.min(1.35,Math.asin(clamp((room+1-Math.abs(off)*.4)/Math.max(room,al),0,1))+.25);if(air)lift=f.y>(o.y??0)?1:-.4}
+    if(goal.team!==undefined&&goal.core&&dist<(air?55:20)&&!air)f.near=true;const look=8+Math.abs(f.v)*(air?1.5:.75),sx=-Math.sin(dir),sz=-Math.cos(dir);let near=look,turn=0,lift=0;for(const o of W.solid){if(f.y>o.top+(air?4:0)||f.y+2<o.low-(air?4:0))continue;const dx=o.x-f.x,dz=o.z-f.z,al=dx*sx+dz*sz;if(al<0||al-o.r>near)continue;const off=dx*sz-dz*sx,room=o.r+(air?7:3.2);if(Math.abs(off)>room||al-o.r>dist&&goal!==foe)continue;near=Math.max(0,al-o.r);const s=off>0?1:-1;turn=s*Math.min(1.35,Math.asin(clamp((room+1-Math.abs(off)*.4)/Math.max(room,al),0,1))+.25);if(air)lift=f.y>(o.y??0)?1:-.4}
     dir+=turn*-1;if(Math.hypot(f.x,f.z)>edge-6&&!air){const home=Math.atan2(f.x,f.z);if(Math.abs(turnTo(dir,home))>1.3)dir=home}
     c.dir=dir;c.gas=1;const off=Math.abs(turnTo(f.a,dir));if(!air&&off>1.2&&Math.abs(f.v)>14)c.gas=.35;c.boost=f.nos>.5&&off<.25&&dist>42||f.boost&&off<.4&&f.nos>.1;
     if(air){const o=goal;c.climb=clamp((gy-f.y)/Math.max(18,dist*.5),-1,1);if(lift)c.climb=lift;if(f.y<17)c.climb=Math.max(c.climb,.4);c.gas=goal===foe&&dist<45&&(o.v||0)<f.v?-1:1}
     else{if(Math.abs(f.v)<2.5&&f.floor&&b.back<=0){b.stuck+=dt;if(b.stuck>.8){b.stuck=0;b.back=rnd(.8,1.3);b.side*=-1}}else if(b.back<=0)b.stuck=0;if(b.back>0){c.dir=null;c.steer=b.side;c.gas=-1;c.boost=false}}
     /* the picked-up weapon, when it makes sense */
-    if(f.arm&&b.wait<=0&&foe){const q=front(f,foe),A=ARMS[f.arm],reach=A.reach*(air?1.7:1);let go=false;if(f.arm==='mine')go=[...all.values()].some(o=>o!==f&&!(o.dead>0)&&(e=>e.d<(air?60:26)&&e.cos<-.8)(front(f,o)));else if(f.arm==='shock')go=q.d<(air?40:24);else go=q.d<reach&&q.cos>(f.arm==='shell'||f.arm==='laser'?.975:f.arm==='flame'?.9:.75)&&sight(f,foe);
-      if(go&&P.use(f))b.wait=f.arm==='flame'?0:rnd(.8,2.6)/b.nerve*.8}}
+    if(f.arm&&b.wait<=0&&foe){const q=front(f,foe),A=ARMS[f.arm],reach=A.reach*(air?1.7:1);let go=false;if(f.arm==='mine')go=[...all.values()].some(o=>foes(f,o)&&!(o.dead>0)&&(e=>e.d<(air?60:26)&&e.cos<-.8)(front(f,o)));else if(f.arm==='shock')go=q.d<(air?40:24);else if(f.arm==='shotgun')go=q.d<(air?45:20)&&q.cos>.9;else go=q.d<reach&&q.cos>(f.arm==='shell'||f.arm==='laser'?.975:f.arm==='flame'?.9:.75)&&sight(f,foe);
+      if(go&&P.use(f))b.wait=f.arm==='flame'||f.arm==='minigun'?0:rnd(.8,2.6)/b.nerve*.8}}
 
   /* one step for everything of ours; the others are moved by what they tell (see arena.js) */
-  P.step=(dt,go=true)=>{t+=dt;for(const f of all.values()){f.bump-=dt;f.load-=dt;if(!owns(f)){if(f.dead>0)f.dead-=dt;continue}
-      if(f.dead>0){f.dead-=dt;f.vx*=1-dt;f.vz*=1-dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.vy-=(air?14:24)*dt;f.y+=f.vy*dt;const g=air?-20:base(f.x,f.z);if(f.y<g+.5){if(sea)f.y=damp(f.y,g-1.6,1.2,dt);else{f.y=g+.5;f.vy=f.vy<-3?-f.vy*.35:0;f.vx*=.6;f.vz*=.6}}if(!sea&&!air||air)solid(f,1.2);if(f.dead<=0){place(f);fx('back',{f})}continue}
-      f.shield-=dt;f.jam-=dt;if(!go){if(!air)f.y=ground(f.x,f.z);continue}f.safe-=dt;if(f.bot)think(f,dt);const was=f.safe;drive(f,dt);if(f.dead>0)continue;touch(f);if(!air)f.y=Math.max(f.y,ground(f.x,f.z));collect(f);gun(f,dt);if(f.fire&&was>0)f.safe=0}
-    for(const p of parts.values())if((p.t-=dt)<0)parts.delete(p.id);fly(dt)};
+  P.step=(dt,go=true)=>{t+=dt;for(const f of all.values()){f.bump-=dt;f.load-=dt;if(f.core)continue;if(f.drone>0&&go)buzz(f,dt);if(!owns(f)){if(f.dead>0)f.dead-=dt;continue}
+      if(f.dead>0){f.dead-=dt;f.vx*=1-dt;f.vz*=1-dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.vy-=(air?14:24)*dt;f.y+=f.vy*dt;if(foot){const g=floor(f.x,f.z,f.y+.4);if(f.y<g){f.y=g;f.vy=0;f.vx*=.8;f.vz*=.8}solid(f,.4);if(f.dead<=0){place(f);fx('back',{f})}continue}const g=air?-20:base(f.x,f.z);if(f.y<g+.5){if(sea)f.y=damp(f.y,g-1.6,1.2,dt);else{f.y=g+.5;f.vy=f.vy<-3?-f.vy*.35:0;f.vx*=.6;f.vz*=.6}}if(!sea&&!air||air)solid(f,1.2);if(f.dead<=0){place(f);fx('back',{f})}continue}
+      f.shield-=dt;f.jam-=dt;if(!go){if(!air&&!foot)f.y=ground(f.x,f.z);continue}f.safe-=dt;if(f.bot)(foot?march:think)(f,dt);const was=f.safe;if(foot){if(f.down>0){lie(f,dt);if(f.dead>0)continue}if(f.ammo<=0&&GUNS[f.car]?.arm&&(f.refill=(f.refill??7)-dt)<0){f.arm=GUNS[f.car].arm;f.ammo=GUNS[f.car].n;f.lvl=1;f.refill=7}if(t-(f.hurtT??-9)>(f.car==='medic'?2.5:6)&&!(f.down>0)&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+7*dt)}else f.inZone=0;if(task==='zone')f.inZone=Math.hypot(f.x-zone.x,f.z-zone.z)<zone.r;(foot?walk:drive)(f,dt);if(f.dead>0)continue;touch(f);if(!air&&!foot)f.y=Math.max(f.y,ground(f.x,f.z));if(!(f.down>0))collect(f);gun(f,dt);if(f.fire&&was>0)f.safe=0}
+    for(const p of parts.values())if((p.t-=dt)<0)parts.delete(p.id);fly(dt);for(let i=W.solid.length-1;i>=0;i--)if(W.solid[i].t1<t)W.solid.splice(i,1);if(teams&&go)mission(dt)};
   /* what somebody else tells us; host: may speak for bots */
-  P.take=(e,from,host)=>{if(!Array.isArray(e))return;const may=id=>id===from||host&&/^b\d$/.test(id),f=all.get(e[1]);
+  P.take=(e,from,host)=>{if(!Array.isArray(e))return;const may=id=>id===from||host&&BOT.test(id),f=all.get(e[1]);
     switch(e[0]){
-      case'h':if(f&&owns(f)&&may(e[4])&&Number.isFinite(e[2])){const dmg=clamp(e[2],0,130);hurt(f,dmg,e[4],String(e[3]));if(e[5]>0&&!(f.shield>0))f.jam=Math.max(f.jam,Math.min(3,e[5]))}break;
-      case'd':if(f&&!owns(f)&&may(e[1])){f.deaths++;f.dead=3;f.vy=air?4:9.5;f.hp=0;fell(f,e[2])}break;
+      case'h':if(f&&owns(f)&&may(e[4])&&Number.isFinite(e[2])){const dmg=clamp(e[2],0,foot?300:130);hurt(f,dmg,e[4],String(e[3]));if(e[5]>0&&!(f.shield>0))f.jam=Math.max(f.jam,Math.min(3,e[5]))}break;
+      case'd':if(f&&!owns(f)&&may(e[1])){f.deaths++;f.dead=3;f.down=0;f.vy=air?4:foot?2:9.5;f.hp=0;fell(f,e[2])}break;
+      case'w':if(foot&&may(String(e[1]).split('w')[0])&&e.slice(2,6).every(Number.isFinite)&&W.solid.filter(o=>o.t1).length<40&&!W.solid.some(o=>o.id===e[1]))wall(e[1],e[2],e[3],e[4],e[5],false);break;
+      case'k':{const q=flags[e[1]],o=all.get(e[2]);if(q&&o&&!owns(o)&&may(e[2])&&o.team!==q.team)grab(q,o);break}
+      case'l':{const q=flags[e[1]];if(q&&may(e[5])&&q.by===e[5]&&[e[2],e[3],e[4]].every(Number.isFinite))drop(q,e[2],e[3],e[4]);break}
+      case'r':{const q=flags[e[1]];if(q&&(e[2]?may(e[2]):host)&&!q.home&&!q.by)home(q,e[2]);break}
+      case'c':{const q=flags[e[1]],o=all.get(e[2]);if(q&&o&&!owns(o)&&may(e[2])&&o.team!==q.team)bring(q,o);break}
+      case'g':if(host&&teams&&(e[1]===0||e[1]===1)&&Number.isFinite(e[2])){score[e[1]]=Math.max(score[e[1]],clamp(e[2],0,task==='base'?0:limit));const q=flags[e[1]];if(q&&t-q.at>2.5&&[e[4],e[5],e[6]].every(Number.isFinite)){const by=all.has(e[3])?e[3]:'';q.by=by;q.home=!by&&e[3]!=='-';if(q.home)Object.assign(q,homes[q.team]);else if(!by)Object.assign(q,{x:e[4],y:e[5],z:e[6]})}}break;
       case'f':if(f&&!owns(f)&&may(e[1])&&ARMS[e[2]])P.use(f,false,typeof e[3]==='string'?e[3]:'',e[2],undefined,clamp(e[4]|0,1,3));break;
-      case'm':{const o=all.get(e[5]);if(o&&!owns(o)&&may(e[5])&&[e[2],e[3],e[4]].every(Number.isFinite)&&mines.size<60)mines.set(e[1],{id:e[1],from:e[5],x:e[2],y:air?e[3]:ground(e[2],e[4])+.4,z:e[4],t:40,arm:.6});break}
+      case'm':{const o=all.get(e[5]);if(o&&!owns(o)&&may(e[5])&&[e[2],e[3],e[4]].every(Number.isFinite)&&mines.size<60)mines.set(e[1],{id:e[1],from:e[5],x:e[2],y:air||foot?e[3]:ground(e[2],e[4])+.4,z:e[4],t:40,arm:.6});break}
       case'x':{const m=mines.get(e[1]);if(m&&may(m.from)){mines.delete(e[1]);fx('boom',{x:m.x,y:m.y,z:m.z,k:'mine'})}break}
       case'p':{const p=pads[e[1]];if(p&&may(e[2])){const k=what(p),g=gold(p),o=all.get(e[2]);p.back=t+(g?GOLD_BACK:PAD_BACK);fx('got',{f:o,p,k,g})}break}
       case'o':if([e[2],e[3],e[4]].every(Number.isFinite)&&PARTS.includes(e[5])&&typeof e[1]==='string'&&may(e[1].split('p')[0]))leave(e[1],e[2],e[3]+(air?0:1.3),e[4],e[5]);break;
       case't':{const p=parts.get(e[1]);if(p&&may(e[2])){parts.delete(e[1]);fx('got',{f:all.get(e[2]),p,k:p.k})}}}};
-  P.order=()=>[...all.values()].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths||(a.id<b.id?-1:1));
+  P.order=()=>[...all.values()].filter(f=>!f.core).sort((a,b)=>b.kills+3*b.caps-a.kills-3*a.caps||a.deaths-b.deaths||(a.id<b.id?-1:1));
+  if(task==='base')for(const i of[0,1])P.add({id:'c'+i,name:'',core:true,bot:true,team:i,car:'',paint:0});
   return P}

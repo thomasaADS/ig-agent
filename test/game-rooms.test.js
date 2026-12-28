@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { payer, standings } from '../game/friends.js';
-import { auto, pitTo, soundTo, GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
+import { BIG, auto, pitTo, soundTo, GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
 
 const T = 1e12, me = name => ({ name, car: 'coupe', paint: 2 });
 function pair() { const r = newRoom('ABCDE', { lat: 32, lon: 34, cc: 'IL', street: 'Allenby', city: 'Tel Aviv' }); join(r, 'a', me('Dana'), T); join(r, 'b', me('Ben'), T + 10); return r; }
@@ -64,7 +64,7 @@ test('a bet holds for those who accepted it, and the right one pays', () => {
   apply(r, 'a', { t: 'bet', bet: { what: 'coffee', who: 'first' } }, go + 76000); assert.equal(r.stake.what, 'meal'); assert.equal(view(r, go + 76000).members.find(m => m.id === 'b').deal, false);
 });
 
-test('a room holds four, and forgets who left', () => {
+test('a race holds eight, and forgets who left', () => {
   const r = newRoom('ABCDE', null); for (let i = 0; i < MAX; i++) join(r, 'p' + i, me('P' + i), T + i);
   assert.throws(() => join(r, 'x', me('X'), T + 20), { message: 'room_full' });
   join(r, 'p3', me('Again'), T + 30); assert.equal(r.members.p3.name, 'Again');
@@ -225,11 +225,40 @@ test('an arena starts with one player, others can come in later, and the takedow
 test('what happens in an arena is passed on, but nobody speaks for others and only the host for the bots', () => {
   const r = pair(); apply(r, 'a', { t: 'mode', mode: 'pit' }, T + 20); apply(r, 'a', { t: 'start' }, T + 30); const t = r.startAt + 100, s = [['a', 1, 2], ['b', 1, 2], ['b0', 1, 2]], e = [['h', 'b', 5, 'gun', 'a', 0]];
   assert.deepEqual(pitTo(r, 'a', { race: 1, s, e }, t), { s: [s[0], s[2]], e, h: true }); assert.deepEqual(pitTo(r, 'b', { race: 1, s, e }, t).s, [s[1]]);
-  for (const bad of [{ race: 2, s, e }, { race: 1, s: 'x', e }, { race: 1, s: [[{}]], e }, { race: 1, s, e: [['h', 'x'.repeat(41)]] }, { race: 1, s: Array(9).fill(['a']), e }]) assert.equal(pitTo(r, 'a', bad, t), null); assert.equal(pitTo(r, 'x', { race: 1, s, e }, t), null);
+  for (const bad of [{ race: 2, s, e }, { race: 1, s: 'x', e }, { race: 1, s: [[{}]], e }, { race: 1, s, e: [['h', 'x'.repeat(41)]] }, { race: 1, s: Array(19).fill(['a']), e }]) assert.equal(pitTo(r, 'a', bad, t), null); assert.equal(pitTo(r, 'x', { race: 1, s, e }, t), null);
 });
 
 test('an open room runs by itself, on one server only, without calls or changes', () => {
   const r = newRoom('OPENS', null, 'sea'); join(r, 'a', me('Dana'), T); assert.equal(auto(r, ['b'], T + 10), false); assert.equal(auto(r, ['a'], T + 10), true); assert.deepEqual([r.race, r.played, view(r, T + 20).open], [1, 'pit', 'sea']); assert.equal(auto(r, ['a'], T + 20), false);
   for (const msg of [{ t: 'voice', on: 'k' }, { t: 'mode', mode: 'race' }, { t: 'place', place: null }, { t: 'start' }]) assert.equal(apply(r, 'a', msg, T + 30), false); assert.equal(r.members.a.voice, undefined);
   const end = r.startAt + 180e3; for (let t = T + 1000; t <= end; t += 2000) apply(r, 'a', { t: 'pos', race: 1, pts: 1 }, t); apply(r, 'a', { t: 'pos', race: 1, pts: 1 }, end); assert.equal(running(r, end + 1), false); assert.equal(auto(r, ['a'], end + 1000), false); apply(r, 'a', { t: 'hi' }, end + 9001); assert.equal(auto(r, ['a'], end + 9001), true); assert.equal(newRoom('XXXXX', null, 'moon').open, '');
+});
+
+/* a room for two teams, with n people in it */
+function squad(n, task = 'flag') { const r = newRoom('TEAMS', null); join(r, 'p0', me('P0'), T); apply(r, 'p0', { t: 'mode', mode: 'pit' }, T); apply(r, 'p0', { t: 'task', task }, T); for (let i = 1; i < n; i++) join(r, 'p' + i, me('P' + i), T + i); return r; }
+test('the host can play without bots', () => {
+  const r = squad(2); assert.equal(view(r, T).bots, true); assert.throws(() => apply(r, 'p1', { t: 'bots', on: false }, T + 5), { message: 'not_host' });
+  assert.equal(apply(r, 'p0', { t: 'bots', on: 'no' }, T + 5), false); apply(r, 'p0', { t: 'bots', on: false }, T + 5); assert.equal(view(r, T + 6).bots, false); assert.equal(view(newRoom('OPENS', null, 'tlv', 'flag', false), T).bots, false);
+});
+test('an arena has room for two teams of eight, a race for eight', () => {
+  const r = squad(BIG), side = t => Object.values(r.members).filter(m => m.team === t).length; assert.deepEqual([side(0), side(1)], [8, 8]); assert.throws(() => join(r, 'late', me('Late'), T + 50), { message: 'room_full' });
+  assert.equal(apply(r, 'p0', { t: 'team', team: 1 }, T + 60), false); // that team is full
+  assert.throws(() => apply(r, 'p0', { t: 'mode', mode: 'race' }, T + 60), { message: 'many' }); assert.throws(() => apply(r, 'p1', { t: 'task', task: 'zone' }, T + 60), { message: 'not_host' }); assert.equal(apply(r, 'p0', { t: 'task', task: 'nonsense' }, T + 60), false);
+  const s = pair(); assert.equal(view(s, T + 20).places, 8); for (const k of 'cdfghi') join(s, k, me(k), T); assert.throws(() => join(s, 'e', me('E'), T + 20), { message: 'room_full' });
+});
+test('everybody picks a team between rounds, and only the own team is heard', () => {
+  const r = squad(4); for (const id of ['p0', 'p1', 'p2', 'p3']) apply(r, id, { t: 'voice', on: 'k' + id }, T + 10); const all = { to: ['p1', 'p2', 'p3'], s: 'AAAA' };
+  assert.deepEqual(soundTo(r, 'p0', all), ['p2']); assert.equal(apply(r, 'p0', { t: 'sig', to: 'p1', k: 'offer', sdp: 'x', for: 'k' }, T + 20), false); assert.equal(apply(r, 'p0', { t: 'sig', to: 'p2', k: 'offer', sdp: 'x', for: 'k' }, T + 20), true);
+  assert.equal(apply(r, 'p0', { t: 'team', team: 1 }, T + 30), true); assert.deepEqual(soundTo(r, 'p0', all), ['p1', 'p3']);
+  apply(r, 'p0', { t: 'task', task: 'free' }, T + 40); assert.deepEqual(soundTo(r, 'p0', all), ['p1', 'p2', 'p3']); // no teams: everybody
+  apply(r, 'p0', { t: 'task', task: 'flag' }, T + 40); apply(r, 'p0', { t: 'start' }, T + 50); assert.equal(apply(r, 'p0', { t: 'team', team: 0 }, T + 60), false);
+});
+test('the host says which team has won: the round is over for everybody, on both servers', () => {
+  const r = squad(4), at = T + 50; apply(r, 'p0', { t: 'start' }, at); const b = structuredClone(r), t = r.startAt + 60e3; assert.equal(view(r, t).until, r.startAt + 300e3); for (const q of [r, b]) for (const id of ['p0', 'p1', 'p2', 'p3']) for (let k = r.startAt; k <= t; k += 5000) apply(q, id, { t: 'pos', race: 1, pts: 2 }, k);
+  assert.equal(apply(r, 'p1', { t: 'won', race: 1, team: 1 }, t), false); assert.equal(apply(r, 'p0', { t: 'won', race: 1, team: 7 }, t), false); assert.equal(running(r, t), true); assert.equal(apply(r, 'p0', { t: 'won', race: 1, team: 1 }, t), true); assert.equal(running(r, t), false);
+  const v = view(r, t); assert.equal(v.wonBy, 1); assert.equal(v.until, t); assert.deepEqual(v.tally.filter(x => x.wins).map(x => x.name).sort(), ['P1', 'P3']); assert.equal(running(merge(b, r), t), false); assert.equal(b.wonBy, 1);
+  apply(r, 'p0', { t: 'start' }, t + 100); assert.equal(running(merge(b, r), t + 200), true); assert.equal(view(b, t + 200).wonBy, null);
+});
+test('an open room keeps its mission and lets people choose their side between rounds', () => {
+  const r = newRoom('OPENS', null, 'tlv', 'zone'); join(r, 'a', me('A'), T); assert.equal(apply(r, 'a', { t: 'team', team: 1 }, T + 1), true); assert.equal(apply(r, 'a', { t: 'task', task: 'free' }, T + 1), false); auto(r, ['a'], T + 10); assert.deepEqual([r.ran, view(r, T + 11).places], ['zone', 16]);
 });
