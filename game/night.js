@@ -25,6 +25,9 @@ export const wet=(k,more)=>s=>{more?.(s);s.fragmentShader=s.fragmentShader.repla
     for(int i=-3;i<=3;i++){float f=float(i),w=1.-abs(f)*.22;m+=min(texture2D(uMirror,uv+j+vec2(0.,f*.017*(1.-pud*.82))).rgb,vec3(6.))*w;W+=w;}outgoingLight=max(vec3(0.),outgoingLight-totalSpecular*mix(.7,.97,pud)*uShine)*(1.-F*.4*uShine)+m/W*F*uShine;}
   else if(uRain>0.)outgoingLight=max(vec3(0.),outgoingLight-totalSpecular*mix(.35,.8,pud));
   #include <opaque_fragment>`)};
+/* open water after dark: the lamps and signs of a street are not mirrored in every wave, only the pale light of the moon */
+export const seaNight=`if(uNight>0.){vec3 sp=totalSpecular;float l=dot(sp,vec3(.3,.5,.2));l=l/(1.+l*3.2);outgoingLight+=(vec3(.62,.8,1.12)*l*.85-sp)*uNight;}
+  #include <opaque_fragment>`;
 /* windows that somebody left a light on in; cells: bays and floors in the picture */
 export const windows=(cells,shift,shop)=>s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`if(uNight>0.){vec2 cl=floor(vMapUv*vec2(${cells[0].toFixed(1)},${cells[1].toFixed(1)})+${shift.toFixed(2)});float h=h21(cl+.5),h2=fract(h*57.31),gl0=smoothstep(.42,.24,roughnessFactor),lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));
   ${shop?`float on=step(.16,h);totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.74,.44),vec3(.8,.92,1.),step(.72,h2))*on*(.12+gl0)*3.4*uNight;`

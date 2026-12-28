@@ -6,7 +6,15 @@ export const KINDS=['land','sea','air','tlv','town','snow','nite','ruins'],R={la
 const FOOT=['tlv','town','snow','nite','ruins'],FLAT=['tlv','nite'];export const onFoot=k=>FOOT.includes(k);
 /* missions. free: everybody against everybody. The others are two teams of eight: team: most takedowns, flag: bring theirs home,
    zone: hold the middle, base: destroy their reactor. LIMIT: what wins at once, otherwise time decides. */
-export const TASKS=['free','team','flag','zone','base'],LIMIT={team:40,flag:3,zone:90,base:1},limitOf=(task,kind)=>task==='flag'&&!onFoot(kind)?5:LIMIT[task],timeOf=task=>task==='free'?TIME:300;
+export const TASKS=['free','team','flag','zone','base'],LIMIT={team:40,flag:3,zone:90,base:1},CHIEF='b99',limitOf=(task,kind)=>task==='flag'&&!onFoot(kind)?5:LIMIT[task],timeOf=task=>task==='free'?TIME:300;
+/* the soldiers' story: five places, each with somebody in command. Three levels: takedowns, a job, and the commander himself (task 'boss': our team wins
+   when he falls). task and limit: the job of the second level; arm: what he carries, and gets back whenever it is empty */
+export const TOUR=[{at:'town',task:'flag',limit:2,car:'heavy',arm:'minigun',hp:950,col:'#ff8a2a'},{at:'tlv',task:'zone',limit:60,car:'sniper',arm:'sniper',hp:950,col:'#3dff8a'},{at:'snow',task:'base',limit:1,car:'heavy',arm:'frost',hp:1150,col:'#7fd8ff'},{at:'ruins',task:'flag',limit:3,car:'heavy',arm:'flame',hp:1300,col:'#8fbf3a'},{at:'nite',task:'zone',limit:75,car:'heavy',arm:'plasma',hp:1450,col:'#ff3fd2'}],
+  /* how well the other side shoots, and how much its commander takes, on easy, normal and hard */
+  FOE=[{aim:.22,hp:.7},{aim:.36,hp:1},{aim:.52,hp:1.35}],
+  tourOf=(i,l,d=1)=>{const c=TOUR[i];return{kind:c.at,task:['team',c.task,'boss'][l],limit:l===0?12+2*i:l===1?c.limit:1,aim:FOE[d].aim,chief:l===2?{car:c.car,arm:c.arm,col:c.col,hp:Math.round(c.hp*FOE[d].hp)}:null}},
+  /* stars by how often you were taken down */
+  tourStars=deaths=>deaths<2?3:deaths<5?2:1;
 export const HOMES={land:[[0,0,102],[0,0,-102]],sea:[[0,0,118],[0,0,-120]],air:[[0,48,150],[0,48,-150]],tlv:[[0,0,82],[0,0,-82]],town:[[0,0,70],[0,0,-70]],snow:[[0,0,70],[0,0,-70]],nite:[[0,0,70],[0,0,-70]],ruins:[[0,0,70],[0,0,-70]]},/* on foot the flag and the reactor stand in front of the place where the team appears */
   STANDS={...HOMES,tlv:[[0,0,53],[0,0,-53]],town:[[0,0,47],[0,0,-47]],snow:[[0,0,47],[0,0,-47]],nite:[[0,0,50],[0,0,-50]],ruins:[[0,0,47],[0,0,-47]]},ZONES={land:[0,6,0,27],sea:[0,0,0,30],air:[0,42,0,48],tlv:[0,0,0,14],town:[0,0,0,14],snow:[0,0,0,14],nite:[0,0,0,14],ruins:[0,0,0,14]};
 /* a soldier's own rifle, by class. rate: seconds between shots, hit: how many of them hit up close */
@@ -108,7 +116,7 @@ function layout(kind){
     pads:[[0,62,0],[0,30,34],[34,40,-34],[-40,36,30],[92,68,-60],[-86,46,72],[-70,74,-88],[72,40,96],[140,50,34],[-100,30,-50],[20,24,-90],[-20,30,104],[120,40,-20],[-140,40,40],[60,60,-130]]}}
 
 const parts0=()=>({power:0,plate:0,engine:0});
-export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out=()=>{},fx=()=>{},dice=Math.random}){
+export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out=()=>{},fx=()=>{},dice=Math.random,limit:limit0,aim:aim0=.4}){
   const air=kind==='air',sea=kind==='sea',foot=onFoot(kind),teams=task!=='free',near=air?9:foot?1.9:3.5,edge=R[kind],W=layout(kind),all=new Map(),shots=[],mines=new Map(),parts=new Map(),pads=W.pads.map((p,i)=>air?{i,x:p[0],y:p[1],z:p[2],back:0}:{i,x:p[0],z:p[1],y:0,back:0});let t=0,seq=0;
   const rnd=(a,b)=>a+dice()*(b-a);
   for(const o of W.ramps){o.sx=Math.sin(o.a);o.cz=Math.cos(o.a);o.base=sea?0:landAt(o.x,o.z,kind)}
@@ -155,13 +163,15 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
     if(task==='zone'){const n=[0,0];for(const f of all.values())if(!(f.dead>0)&&!(f.down>0)&&(air?dist3(f,zone):Math.hypot(f.x-zone.x,f.z-zone.z))<zone.r)n[f.team]++;zone.who=n[0]&&!n[1]?0:n[1]&&!n[0]?1:-1;zone.both=n[0]>0&&n[1]>0;if(zone.who>=0)score[zone.who]=Math.min(LIMIT.zone,score[zone.who]+dt)}
     if(host()&&t-told>1){told=t;for(const i of[0,1]){const q=flags[i];out(q?['g',i,score[i],q.by||(q.home?'':'-'),+q.x.toFixed(1),+q.y.toFixed(1),+q.z.toFixed(1)]:['g',i,Math.round(score[i]*10)/10])}}}
 
-  const limit=limitOf(task,kind);const P={kind,air,sea,foot,task,limit,teams,homes,zone,score,flags,floor,edge,all,shots,mines,parts,gold,pads,solids:W.solid,ramps:W.ramps,ground,sight,what,clear:(x,z,r)=>clear(x,z,r),free,get t(){return t},set t(v){t=v},
+  const limit=limit0||(task==='boss'?1:limitOf(task,kind));const P={kind,air,sea,foot,task,limit,teams,homes,zone,score,flags,floor,edge,all,shots,mines,parts,gold,pads,solids:W.solid,ramps:W.ramps,ground,sight,what,clear:(x,z,r)=>clear(x,z,r),free,get t(){return t},set t(v){t=v},
     /* the team that has won, or -1; lead: who is in front when the time is up */
-    get won(){if(!teams)return-1;if(task==='base'){for(const i of[0,1])if(all.get('c'+i)?.dead>0)return 1-i;return-1}return score[0]>=limit?0:score[1]>=limit?1:-1},
-    get lead(){const s=task==='base'?[0,1].map(i=>all.get('c'+i)?.hp||0):score;return s[0]>s[1]?0:s[1]>s[0]?1:-1}};
+    get won(){if(!teams)return-1;if(task==='boss')return all.get(CHIEF)?.deaths>0?1-all.get(CHIEF).team:-1;if(task==='base'){for(const i of[0,1])if(all.get('c'+i)?.dead>0)return 1-i;return-1}return score[0]>=limit?0:score[1]>=limit?1:-1},
+    get lead(){if(task==='boss')return all.get(CHIEF)?.team??-1;const s=task==='base'?[0,1].map(i=>all.get('c'+i)?.hp||0):score;return s[0]>s[1]?0:s[1]>s[0]?1:-1}};
   /* o: id, name, bot, car, paint, spec {v,h,hp,n} */
   P.add=o=>{const f={team:-1,caps:0,down:0,help:0,scope:false,low:0,slide1:0,slide:0,x:0,y:0,z:0,a:0,p:0,l:0,v:0,vx:0,vy:0,vz:0,hp:100,max:100,shield:0,safe:0,jam:0,nos:1,boost:false,arm:'',lvl:1,ammo:0,up:parts0(),load:0,gun:0,fire:'',dead:0,kills:0,deaths:0,by:'',byT:-99,bump:0,floor:true,spec:{v:1,h:1,hp:0,n:1},ctl:{face:null,jump:false,low:0,trigger:null,steer:0,gas:0,climb:0,dir:null,boost:false,use:false},...o};f.hp=f.max=life(f);all.set(f.id,f);if(owns(f)||f.core)place(f);return f};
-  const life=f=>f.core?CORE*(foot?1.7:2.2):100+12*(f.spec.hp||0)+20*f.up.plate;P.life=life;
+  const life=f=>f.chief?f.chief.hp:f.core?CORE*(foot?1.7:2.2):100+12*(f.spec.hp||0)+20*f.up.plate;P.life=life;
+  /* what somebody has from the start and gets back some time after it is used up */
+  const own=f=>f.chief?{arm:f.chief.arm,n:ARMS[f.chief.arm].n,wait:6}:ARMS[f.kit]?{arm:f.kit,n:ARMS[f.kit].n,wait:20}:GUNS[f.car]?.arm?{...GUNS[f.car],wait:7}:null;
   P.drop=id=>{const f=all.get(id);if(f&&host())lose(f);all.delete(id)};
   /* a free spot on foot: not inside anything */
   const clear=(x,z,r=1)=>!W.solid.some(o=>o.t==='c'?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.abs((x-o.x)*o.c-(z-o.z)*o.s)<o.hx+r&&Math.abs((x-o.x)*o.s+(z-o.z)*o.c)<o.hz+r)&&Math.hypot(x,z)<edge-3&&(kind!=='tlv'||Math.abs(x)<44);
@@ -170,7 +180,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
     let best=null,far=-1e9;for(let i=0;i<(foot?24:12);i++){let p;if(teams){const [hx,hy,hz]=HOMES[kind][f.team],h={x:hx,y:hy,z:hz},q=dice()*2*PI,r=(air?26:foot?9:15)*(.45+.55*dice());p={x:h.x+Math.cos(q)*r,z:h.z+Math.sin(q)*r*.7,y:h.y}}else{const q=dice()*2*PI,r=edge*Math.sqrt(dice())*.85;p={x:clamp(Math.cos(q)*r,kind==='tlv'?-42:-1e3,kind==='tlv'?42:1e3),z:Math.sin(q)*r,y:0}}
       let d=60;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z)*(foes(f,o)?1:3));d=Math.min(d,teams?6:60)+dice();if(foot?!clear(p.x,p.z):W.solid.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<o.r+4&&(!air||Math.abs((o.y??0)-p.y)<o.r+6)))d-=200;if(d>far){far=d;best=p}}
     return best}
-  function place(f){if(foot||teams||f.core){const p=spot(f);Object.assign(f,p,{a:Math.atan2(p.x,p.z),p:0,l:0,vx:0,vy:0,vz:0,v:air&&!f.core?40:0,hp:f.max,drone:0,shield:0,safe:f.core?0:2.5,jam:0,nos:1,arm:'',lvl:1,ammo:0,load:0,dead:0,down:0,help:0,low:0,slide1:0,fire:'',floor:true,brain:null});const g=GUNS[f.car];if(foot&&g?.arm){f.arm=g.arm;f.ammo=g.n}if(!air)f.y=foot?floor(f.x,f.z,f.core?1:base(f.x,f.z)+.6):ground(f.x,f.z);return}let best=null,far=-1;for(let i=0;i<10;i++){const q=i/10*2*PI+.3+seed%7,r=edge*(i%2?.8:.66),p={x:Math.cos(q)*r,z:Math.sin(q)*r,y:air?45:0};let d=1e9;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z));d=Math.min(d,140)+dice()*12;for(const o of W.solid)if(Math.hypot(o.x-p.x,o.z-p.z)<o.r+7)d-=200;if(d>far){far=d;best=p}}
+  function place(f){if(foot||teams||f.core){const p=spot(f);Object.assign(f,p,{a:Math.atan2(p.x,p.z),p:0,l:0,vx:0,vy:0,vz:0,v:air&&!f.core?40:0,hp:f.max,drone:0,shield:0,safe:f.core?0:2.5,jam:0,nos:1,arm:'',lvl:1,ammo:0,load:0,dead:0,down:0,help:0,low:0,slide1:0,fire:'',floor:true,brain:null});const g=own(f);if(foot&&g?.arm){f.arm=g.arm;f.ammo=g.n}if(!air)f.y=foot?floor(f.x,f.z,f.core?1:base(f.x,f.z)+.6):ground(f.x,f.z);return}let best=null,far=-1;for(let i=0;i<10;i++){const q=i/10*2*PI+.3+seed%7,r=edge*(i%2?.8:.66),p={x:Math.cos(q)*r,z:Math.sin(q)*r,y:air?45:0};let d=1e9;for(const o of all.values())if(o!==f&&!(o.dead>0))d=Math.min(d,Math.hypot(o.x-p.x,o.z-p.z));d=Math.min(d,140)+dice()*12;for(const o of W.solid)if(Math.hypot(o.x-p.x,o.z-p.z)<o.r+7)d-=200;if(d>far){far=d;best=p}}
     Object.assign(f,best,{a:Math.atan2(best.x,best.z),p:0,l:0,vx:0,vy:0,vz:0,v:air?40:0,hp:f.max,shield:0,safe:2.5,jam:0,nos:1,arm:'',lvl:1,ammo:0,load:0,dead:0,fire:'',floor:true,brain:null});if(!air)f.y=ground(f.x,f.z)}
 
   /* ---------- driving ---------- */
@@ -219,9 +229,11 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
   const recent=f=>t-f.byT<6?f.by:'';
 
   /* ---------- damage ---------- */
-  function hurt(f,dmg,by,kindOf){if(f.dead>0||f.safe>0)return;if(f.shield>0)dmg*=foot?.3:.12;if(by&&by!==f.id){f.by=by;f.byT=t}f.hp-=dmg;f.hurtT=t;fx('hurt',{f,dmg,by,kind:kindOf});if(f.hp>0)return;
-    if(foot&&teams&&!f.core&&!(f.down>0)&&kindOf!=='head'){f.down=DOWN;f.help=0;f.hp=40;f.downBy=by&&by!==f.id?by:recent(f);f.fire='';f.scope=false;lose(f);fx('down',{f,by:f.downBy});return}
+  function hurt(f,dmg,by,kindOf){if(f.dead>0||f.safe>0)return;if(f.chief){if(all.get(by)?.bot)dmg*=.3;if(kindOf==='head')dmg*=.7}if(f.shield>0)dmg*=foot?.3:.12;if(by&&by!==f.id){f.by=by;f.byT=t}f.hp-=dmg;f.hurtT=t;if(f.chief)rage(f);fx('hurt',{f,dmg,by,kind:kindOf});if(f.hp>0)return;
+    if(foot&&teams&&!f.core&&!f.chief&&!(f.down>0)&&kindOf!=='head'){f.down=DOWN;f.help=0;f.hp=40;f.downBy=by&&by!==f.id?by:recent(f);f.fire='';f.scope=false;lose(f);fx('down',{f,by:f.downBy});return}
     end(f,f.down>0&&f.downBy||by)}
+  /* the commander: each time he has lost a third he puts up a shield and calls for bombs */
+  function rage(f){const n=f.hp<=0?f.rage|0:Math.floor(3-3*f.hp/f.max);if(n<=(f.rage|0))return;f.rage=n;f.shield=4;fx('rage',{f});if(owns(f))P.use(f,true,undefined,'strike',undefined,1,true)}
   function end(f,by){
     f.hp=0;f.down=0;f.scope=false;if(f.core){f.dead=1e9;f.fire='';out(['d',f.id,by]);fell(f,by);return}lose(f);f.dead=teams&&foot?task==='base'?6:4:3;f.deaths++;f.fire='';f.boost=false;f.vy=air?4:foot?2:9.5;const who=by&&by!==f.id?by:recent(f);out(['d',f.id,who]);fell(f,who);
     {const k=PARTS[Math.floor(dice()*3)],id=f.id+'p'+seq++;leave(id,f.x,f.y+(air?0:1.3),f.z,k);out(['o',id,+f.x.toFixed(1),+f.y.toFixed(1),+f.z.toFixed(1),k])}
@@ -236,12 +248,12 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
   const front=(f,o)=>{const dx=o.x-f.x,dy=o.y-f.y,dz=o.z-f.z,d=Math.hypot(dx,dy,dz)||.01,k=air?Math.cos(f.p):1;return{d,cos:(-Math.sin(f.a)*k*dx-Math.cos(f.a)*k*dz+(air?Math.sin(f.p)*dy:0))/(air?d:Math.hypot(dx,dz)||.01)}};
   function aim(f,cone,reach){let best=null,s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const {d,cos}=front(f,o);if(d>reach||cos<cone&&d>(foot?1.6:4))continue;const w=d*(2.2-cos)+(o.down>0?45:o.core?30:0);if(w<s&&sight(f,o)){s=w;best=o}}return best}
   function gun(f,dt){f.look=(f.look||0)-dt;const G=foot?GUNS[f.car]||GUNS.ranger:null,far=G?G.reach:air?125:62,rate=G?G.rate:.1;if(f.ctl.trigger===false&&!f.bot)f.fire='';if(f.look<=0){f.look=.14;f.fire=f.ctl.trigger===false&&!f.bot?'':f.safe>0&&!foot||f.jam>0||f.down>0||f.scope||foot&&f.boost?'':aim(f,air?.972:foot?.965:.955,far)?.id||''}if(!f.fire)return;const o=all.get(f.fire);if(!o||o.dead>0){f.fire='';return}
-    f.gun-=dt;while(f.gun<=0){f.gun+=rate;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z),k=(G?G.hit*(f.bot?.4:1)*(1-.3*clamp((o.v||0)/9,0,1))*[1,1.12,1.25][f.low|0]*(o.core?1.4:[1,.85,.68][o.low|0]):f.bot?.5:.8)*(1-.5*d/far);fx('shot',{f,o});if(dice()<k)f.sum=(f.sum||0)+(G?G.dmg:2.3)*(1+.22*f.up.power)}
+    f.gun-=dt;while(f.gun<=0){f.gun+=rate;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z),k=(G?G.hit*(f.chief?.5:f.bot?teams&&f.team===1?aim0:.4:1)*(1-.3*clamp((o.v||0)/9,0,1))*[1,1.12,1.25][f.low|0]*(o.core?1.4:[1,.85,.68][o.low|0]):f.bot?.5:.8)*(1-.5*d/far);fx('shot',{f,o});if(dice()<k)f.sum=(f.sum||0)+(G?G.dmg:2.3)*(1+.22*f.up.power)}
     f.tell=(f.tell||0)-dt;if(f.sum&&f.tell<=0){f.tell=.2;hit(f,o,f.sum,'gun');f.sum=0}}
   const SH=foot?THROWN:SHOTS,ahead=foot?.9:2.4;function shoot(k,f,to,own,a=f.a,p=f.p,dmg=SH[k].dmg){const s=SH[k],id=f.id+'-'+seq++;shots.push({id,k,own,from:f.id,to,x:f.x-Math.sin(a)*ahead,y:f.y+(air?-.3:foot?1.45:1.2),z:f.z-Math.cos(a)*ahead,a,p,v:s.v*(air?1.85:1),t:s.life,s,dmg})}
   /* fires the weapon that was picked up; own: by us, or only the picture of somebody else's */
-  P.use=(f,own=true,to0,k=f.arm,at,lvl=f.lvl)=>{
-    if(own){if(!k||f.load>0||f.dead>0||f.jam>0||f.down>0)return false;f.load=ARMS[k].cool}
+  P.use=(f,own=true,to0,k=f.arm,at,lvl=f.lvl,extra)=>{
+    if(own&&!extra){if(!k||f.load>0||f.dead>0||f.jam>0||f.down>0)return false;f.load=ARMS[k].cool}
     const m=BETTER[lvl-1]*(1+.15*f.up.power),wide=(n,by)=>Array.from({length:n},(_,i)=>(i-(n-1)/2)*by),g=at||f;let to=to0??(k==='minigun'?aim(f,foot?.94:.93,(foot?55:75)*(air?2:1))?.id||'':['missile','swarm','plasma','frost','flak','strike'].includes(k)?aim(f,.5,air?170:110)?.id||'':['laser'].includes(k)?aim(f,air?.96:.94,air?190:foot?90:130)?.id||'':k==='sniper'&&!f.scope?aim(f,.985,130)?.id||'':'');fx('use',{f,k,to,lvl});
     const flat=air?g.p:sea?0:null,o=all.get(to),pitch=flat??(o?Math.atan2(o.y-f.y,Math.hypot(o.x-f.x,o.z-f.z)):clamp(f.p,foot?-.8:-.3,foot?.8:.3));
     if(k==='missile'||k==='plasma'||k==='frost'||k==='flak')for(const q of wide(lvl,.24))shoot(k,f,to,own,g.a+q,pitch,SH[k].dmg*m*[1,.65,.55][lvl-1]);
@@ -261,7 +273,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
       if(k==='flame'){fx('fire',{f});for(const o of all.values())if(foes(f,o)&&!(o.dead>0)){const q=front(f,o);if(q.d<(air?34:foot?11:17)*(.85+.15*lvl)&&q.cos>.86&&(!foot||sight(f,o)))hit(f,o,(foot?7:3.6)*m,k)}}
       if(k==='shotgun')for(const o of all.values())if(foes(f,o)&&!(o.dead>0)){const q=front(f,o),far=foot?17:air?60:26;if(q.d<far&&q.cos>(foot?.9:.86)&&sight(f,o))hit(f,o,(foot?95:30)*m*(1-.75*q.d/far),k)}
       if(k==='shock'){fx('ring',{f});for(const o of all.values())if(foes(f,o)&&!(o.dead>0)&&Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z)<(air?46:foot?14:28)*(.85+.15*lvl))hit(f,o,16*m,k,2.6)}
-      if(k!=='mine'&&(k!=='flame'||f.ammo%3===0)&&(k!=='minigun'||f.ammo%4===0))out(['f',f.id,k,to,lvl]);if(--f.ammo<=0){f.arm='';f.ammo=0;f.lvl=1;f.scope=false;f.refill=7}}
+      if(k!=='mine'&&(k!=='flame'||f.ammo%3===0)&&(k!=='minigun'||f.ammo%4===0))out(['f',f.id,k,to,lvl]);if(!extra&&--f.ammo<=0){f.arm='';f.ammo=0;f.lvl=1;f.scope=false;f.refill=undefined}}
     else{if(k==='laser'||k==='sniper')fx('beam',{f,o,k});if(k==='flame')fx('fire',{f});if(k==='shock')fx('ring',{f})}
     return true};
   /* a small helper that circles its owner and shoots at whoever is near */
@@ -300,6 +312,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
     const role=b.role??=dice(),me=f.team,them=1-me;if(!teams)return null;
     if(task==='flag'){const own=flags[me],his=flags[them];if(his.by===f.id)return{go:homes[me],must:true};if(own.by&&(role<.5||Math.hypot(own.x-f.x,own.z-f.z)<40))return{foe:own.by};if(!own.by&&!own.home&&role<.75)return{go:own,must:true};if(role>.32&&!his.by)return{go:his,must:true};if(his.by)return{go:his,loose:true};return role<(foot?.12:.3)?{go:homes[me],loose:true}:null}
     if(task==='zone'&&role>.2){const q=(b.spin??=dice()*6.3),k=zone.r*.6*role;return{go:{x:zone.x+Math.cos(q)*k,y:zone.y,z:zone.z+Math.sin(q)*k},must:!f.inZone}}
+    if(task==='boss'){const c=all.get(CHIEF);return!c||c===f||c.dead>0?null:role>(c.team===me?.6:.45)?{go:c,loose:true}:null}
     if(task==='base')return role>(foot?.2:.35)?{foe:'c'+them}:{go:homes[me],loose:true};
     return null}
   /* the way on foot: squares of two metres, the short way around walls */
@@ -357,7 +370,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
   /* one step for everything of ours; the others are moved by what they tell (see arena.js) */
   P.step=(dt,go=true)=>{t+=dt;for(const f of all.values()){f.bump-=dt;f.load-=dt;if(f.core)continue;if(f.drone>0&&go)buzz(f,dt);if(!owns(f)){if(f.dead>0)f.dead-=dt;continue}
       if(f.dead>0){f.dead-=dt;f.vx*=1-dt;f.vz*=1-dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.vy-=(air?14:24)*dt;f.y+=f.vy*dt;if(foot){const g=floor(f.x,f.z,f.y+.4);if(f.y<g){f.y=g;f.vy=0;f.vx*=.8;f.vz*=.8}solid(f,.4);if(f.dead<=0){place(f);fx('back',{f})}continue}const g=air?-20:base(f.x,f.z);if(f.y<g+.5){if(sea)f.y=damp(f.y,g-1.6,1.2,dt);else{f.y=g+.5;f.vy=f.vy<-3?-f.vy*.35:0;f.vx*=.6;f.vz*=.6}}if(!sea&&!air||air)solid(f,1.2);if(f.dead<=0){place(f);fx('back',{f})}continue}
-      f.shield-=dt;f.jam-=dt;if(!go){if(!air&&!foot)f.y=ground(f.x,f.z);continue}f.safe-=dt;if(f.bot)(foot?march:think)(f,dt);const was=f.safe;if(foot){if(f.down>0){lie(f,dt);if(f.dead>0)continue}if(f.ammo<=0&&GUNS[f.car]?.arm&&(f.refill=(f.refill??7)-dt)<0){f.arm=GUNS[f.car].arm;f.ammo=GUNS[f.car].n;f.lvl=1;f.refill=7}if(t-(f.hurtT??-9)>(f.car==='medic'?2.5:6)&&!(f.down>0)&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+7*dt)}else f.inZone=0;if(task==='zone')f.inZone=Math.hypot(f.x-zone.x,f.z-zone.z)<zone.r;(foot?walk:drive)(f,dt);if(f.dead>0)continue;touch(f);if(!air&&!foot)f.y=Math.max(f.y,ground(f.x,f.z));if(!(f.down>0))collect(f);gun(f,dt);if(f.fire&&was>0)f.safe=0}
+      f.shield-=dt;f.jam-=dt;if(!go){if(!air&&!foot)f.y=ground(f.x,f.z);continue}f.safe-=dt;if(f.bot)(foot?march:think)(f,dt);const was=f.safe;if(foot){if(f.down>0){lie(f,dt);if(f.dead>0)continue}if(f.ammo<=0&&own(f)&&(f.refill=(f.refill??own(f).wait)-dt)<0){const g=own(f);f.arm=g.arm;f.ammo=g.n;f.lvl=1;f.refill=undefined}if(t-(f.hurtT??-9)>(f.car==='medic'?2.5:6)&&!(f.down>0)&&!f.chief&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+7*dt)}else f.inZone=0;if(task==='zone')f.inZone=Math.hypot(f.x-zone.x,f.z-zone.z)<zone.r;(foot?walk:drive)(f,dt);if(f.dead>0)continue;touch(f);if(!air&&!foot)f.y=Math.max(f.y,ground(f.x,f.z));if(!(f.down>0))collect(f);gun(f,dt);if(f.fire&&was>0)f.safe=0}
     for(const p of parts.values())if((p.t-=dt)<0)parts.delete(p.id);fly(dt);for(let i=W.solid.length-1;i>=0;i--)if(W.solid[i].t1<t)W.solid.splice(i,1);if(teams&&go)mission(dt)};
   /* what somebody else tells us; host: may speak for bots */
   P.take=(e,from,host)=>{if(!Array.isArray(e))return;const may=id=>id===from||host&&BOT.test(id),f=all.get(e[1]);
