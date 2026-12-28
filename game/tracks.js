@@ -1,6 +1,7 @@
 /* Tracks of our own next to the coast road and the real streets: a rally through the canyon, a race at sea on jet skis, and the
    worlds of worlds.js. A track is kept as a place whose street is ~dirt, ~sea and so on, so rooms, links and the saved game need nothing new. */
 import * as T from 'three';
+import {seaNight} from './night.js';
 
 export const TRACKS=Object.fromEntries(['dirt','sea','air','ice','space','lava','jungle','neon'].map((k,i)=>[k,{lat:0,lon:i+1,street:'~'+k,city:'',cc:''}]));
 export const trackOf=p=>p?.street?.[0]==='~'&&Object.hasOwn(TRACKS,p.street.slice(1))?p.street.slice(1):'';
@@ -57,7 +58,7 @@ export function makeTracks({kit,scene,curved,canvas,spot,tile,strip,prop,build,b
       {vec3 g=(modelMatrix*vec4(position,1.)).xyz;float d=g.z-uAt,k=max(0.,1.-abs(g.x)/60.),A=.27*cos(d*.21+g.x*.07+uSec*1.5),B=.12*cos(g.x*.5-d*.33+uSec*1.9),C=.05*cos(d*.9+g.x*.3+uSec*2.6);objectNormal=normalize(vec3(-k*1.5*(A*.07+B*.5+C*.3),1.,-k*1.5*(A*.21-B*.33+C*.9)));}`).replace('#include <begin_vertex>',`#include <begin_vertex>
       {vec3 g=(modelMatrix*vec4(position,1.)).xyz;float d=g.z-uAt,k=max(0.,1.-abs(g.x)/60.);vUp=k*(.27*sin(d*.21+g.x*.07+uSec*1.5)+.12*sin(g.x*.5-d*.33+uSec*1.9)+.05*sin(d*.9+g.x*.3+uSec*2.6));transformed.y+=vUp;}`);
       s.fragmentShader='uniform float uTide;varying float vUp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv ).xyz','mix(texture2D(normalMap,vNormalMapUv+vec2(uTide,uTide*.6)).xyz,texture2D(normalMap,vNormalMapUv*2.7-vec2(uTide*1.6,0.)).xyz,.45)')).replace('#include <color_fragment>',`#include <color_fragment>
-      {vec2 o=vec2(vRoad.x,vRoad.z-uDist);float reef=vn(o*.03);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.27,.3),smoothstep(.4,.85,reef)*.6);diffuseColor.rgb+=vec3(.01,.2,.17)*smoothstep(.05,.4,vUp);float f=vn(o*vec2(.9,.55)+uClock*.25)*vn(o*2.6-uClock*.2);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,.88),smoothstep(.42,.6,f+vUp*.6-.08)*.75);}`)}}));
+      {vec2 o=vec2(vRoad.x,vRoad.z-uDist);float reef=vn(o*.03);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.27,.3),smoothstep(.4,.85,reef)*.6);diffuseColor.rgb+=vec3(.01,.2,.17)*smoothstep(.05,.4,vUp);float f=vn(o*vec2(.9,.55)+uClock*.25)*vn(o*2.6-uClock*.2);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,.88),smoothstep(.42,.6,f+vUp*.6-.08)*.75);}`).replace('#include <opaque_fragment>',seaNight)}}));
     m.position.set(0,0,-120);m.frustumCulled=false;m.receiveShadow=true;sea.add(m);rolling.push([N,21])}
   const O=(...a)=>prop(...a,sea),buoy=c=>[[build([[new T.SphereGeometry(.55,20,14),c,[0,.3,0]],[cyl(.2,.34,.7,14),'#f3f1ea',[0,.95,0]],[cyl(.05,.05,.6,8),'#2a2e31',[0,1.5,0]],[ball(.1,2),'#ffd23f',[0,1.85,0]]]),paint]],red=buoy('#d92b20'),yellow=buoy('#ffb319'),float=[];
   for(let i=0;i<24;i++)for(const e of[-1,1])float.push(O(i%2?red:yellow,e*7.7,20-i*10,1,0,0,true));

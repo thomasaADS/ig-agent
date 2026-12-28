@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOMES, KINDS, TASKS, GUNS, onFoot, timeOf, R, SIZE, landAt, makePit, turnTo } from '../game/pit.js';
+import { ARMS, CHIEF, HOMES, KINDS, TASKS, TOUR, GUNS, onFoot, timeOf, tourOf, tourStars, R, SIZE, landAt, makePit, turnTo } from '../game/pit.js';
 import { seeded } from '../game/friends.js';
 
 function battle(kind, seed, seconds) {
@@ -90,4 +90,28 @@ test('the new weapons: each works where it is found, and only there', () => {
     P.give(a, arm, 1); for (let i = 0; i < 30 * 5; i++) { set(); a.jam = 0; const hp = b.hp; a.fire = b.fire = ''; a.look = b.look = 9; if (onFoot(kind)) a.ctl.trigger = b.ctl.trigger = false; if (a.arm === arm) P.use(a); P.step(1 / 30); hurt += Math.max(0, hp - b.hp); jam = Math.max(jam, b.jam); b.hp = b.max; }
     assert.ok(hurt > 8, `${kind} ${arm}: ${hurt}`); if (arm === 'frost') assert.ok(jam > 1.5); }
   for (const kind of KINDS) { const P = makePit({ kind, seed: 9 }), seen = new Set(); for (let i = 0; i < 400; i++) { P.t = i * 9; for (const p of P.pads) seen.add(P.what(p)); } if (kind === 'air') assert.ok(!seen.has('strike')); assert.equal(seen.has('grenade'), onFoot(kind)); assert.equal(seen.has('flak'), !onFoot(kind)); assert.ok(seen.has('minigun') && seen.has('drone')); }
+});
+
+/* a mission of the soldiers' story with bots on both sides, up to its end */
+function mission(i, l, d, seed) {
+  const T = tourOf(i, l, d), P = makePit({ kind: T.kind, task: T.task, limit: T.limit, aim: T.aim, seed, dice: seeded(seed) });
+  if (T.chief) P.add({ id: CHIEF, bot: true, team: 1, car: T.chief.car, chief: T.chief });
+  for (let k = 0; k < (T.chief ? 15 : 16); k++) P.add({ id: 'b' + k, bot: true, team: T.chief && k === 14 ? 0 : k % 2, car: Object.keys(GUNS)[(k >> 1) % 4] });
+  let t = 0; for (; t < timeOf(T.task) && P.won < 0; t += 1 / 30) P.step(1 / 30);
+  return { P, T, t };
+}
+test('the soldiers\' story: five places, each a battle, a job and a commander', () => {
+  assert.equal(new Set(TOUR.map(c => c.at)).size, 5);
+  TOUR.forEach((c, i) => { assert.ok(onFoot(c.at) && GUNS[c.car] && ARMS[c.arm] && TASKS.includes(c.task)); assert.deepEqual([0, 1, 2].map(l => tourOf(i, l).task), ['team', c.task, 'boss']); });
+  for (const i of [0, 4]) assert.ok(tourOf(i, 2, 0).chief.hp < tourOf(i, 2, 2).chief.hp && tourOf(i, 0, 0).aim < tourOf(i, 0, 2).aim);
+  assert.deepEqual([0, 1, 2, 4, 5, 30].map(tourStars), [3, 3, 2, 2, 1, 1]);
+  const { P, T } = mission(0, 0, 1, 5); assert.ok(P.won >= 0 && P.score[P.won] === T.limit, 'ends at its own limit');
+});
+test('a commander does not lie down or heal, shields himself at every third, gets his weapon back, and the battle ends with him', () => {
+  const T = tourOf(2, 2), seen = [], P = makePit({ kind: T.kind, task: 'boss', dice: seeded(3), fx: (k, o) => k === 'rage' && seen.push(o.f.id) }), me = P.add({ id: 'me', team: 0, car: 'ranger', kit: 'grenade' }), b = P.add({ id: CHIEF, bot: true, team: 1, car: T.chief.car, chief: T.chief }), mate = P.add({ id: 'b1', bot: true, team: 0, car: 'ranger' });
+  assert.deepEqual([b.max, b.arm, me.arm, P.won, P.lead], [T.chief.hp, 'frost', 'grenade', -1, 1]);
+  b.safe = 0; P.hurt(b, 100, mate.id, 'gun'); assert.ok(Math.abs(b.max - b.hp - 30) < 1e-6, 'friends help, but he is yours'); P.hurt(b, 100, me.id, 'gun'); const hp = b.hp;
+  P.hurt(b, b.max / 3, me.id, 'gun'); assert.equal(seen.length, 1); assert.ok(b.shield > 0); b.shield = 0; assert.ok(b.hp < hp);
+  b.ctl.trigger = false; b.ammo = 1; P.use(b); assert.equal(b.arm, ''); b.bot = false; for (let s = 0; s < 220; s++) P.step(1 / 30); assert.equal(b.arm, 'frost'); assert.ok(b.hp <= hp, 'no healing');
+  b.safe = b.shield = 0; P.hurt(b, 5000, me.id, 'gun'); assert.ok(b.dead > 0 && !(b.down > 0)); assert.equal(P.won, 0);
 });
