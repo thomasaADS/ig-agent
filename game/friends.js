@@ -38,6 +38,6 @@ export function payer(v){if(!v.stake||v.on)return null;const all=standings(v.mem
 /* In a race between friends everybody has the same lives: armour and cars only change them when you drive alone. */
 export const LIVES=5,livesFor=(friends,armor,car)=>friends?LIVES:3+armor+car;
 /* Slow motion slows what comes at you. Alone your own car slows with it; against friends it keeps real time, like theirs. */
-export const clocks=(real,slow,friends)=>{const dt=real*(slow?.42:1);return{dt,own:friends?real:dt}};
+export const clocks=(real,rate,friends)=>({dt:real*rate,own:friends?real:real*rate});
 export const clock=ms=>{const s=ms/1000;return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')};
 export function seeded(n){return()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

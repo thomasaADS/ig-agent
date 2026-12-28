@@ -142,9 +142,9 @@ test('among friends everybody has the same lives, alone the upgrades count', () 
 });
 
 test('slow motion does not hold up your own car against friends', () => {
-  const drive = (slow, friends) => { let d = 0; for (let i = 0; i < 600; i++) d += 45 * clocks(1 / 60, slow, friends).own; return Math.round(d); };
-  assert.equal(drive(true, true), drive(false, true)); assert.equal(drive(false, true), 450); assert.equal(drive(true, false), 189); // alone it stays as it was
-  assert.ok(clocks(1 / 60, true, true).dt < 1 / 60); // what comes at you still slows down
+  const drive = (rate, friends) => { let d = 0; for (let i = 0; i < 600; i++) d += 45 * clocks(1 / 60, rate, friends).own; return Math.round(d); };
+  assert.equal(drive(.42, true), drive(1, true)); assert.equal(drive(1, true), 450); assert.equal(drive(.42, false), 189); // alone it stays as it was
+  assert.ok(clocks(1 / 60, .42, true).dt < 1 / 60); // what comes at you still slows down
 });
 
 test('coming back from another app opens the connection again at once', () => {
