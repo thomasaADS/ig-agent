@@ -25,10 +25,20 @@ export function makeSoldiers({load,curved,build,box,cyl,metal,paint}){
   /* angles on top of the movements. hip: the whole body leans forward, back: the chest comes up again, leg: thigh and shin */
   const POSES={kneel:{hip:.12,legL:[-1.25,1.3],legR:[.12,1.5],back:0,arms:-.1,head:0},squat:{hip:.42,legL:[-.95,1.05],legR:[-.95,1.05],back:-.16,arms:-.22,head:-.2},
     prone:{hip:1.5,legL:[.05,.1],legR:[-.4,.1],back:-.32,arms:-1.12,head:-.75},slide:{hip:-.75,legL:[-.95,.25],legR:[-.7,1.75],back:.3,arms:.45,head:.35},climb:{hip:.1,legL:[-.75,1.2],legR:[-.1,.7],back:0,arms:-.1,head:0}};
+  /* two cloth colours and the dark spots */
+  const CAMO={ranger:['#6b6a48','#8d8058','#3a3a2a'],sniper:['#a58c62','#7f6a45','#54452f'],heavy:['#4c5046','#33372f','#22241f'],medic:['#5b6a62','#7f8a7c','#2f3a36']};
   function soldier(id){
     const K=kit[id]||kit.ranger,G=new T.Group(),map=new Map(),root=K.scene.clone(true);let mesh;{const a=[],b=[];K.scene.traverse(o=>a.push(o));root.traverse(o=>b.push(o));a.forEach((o,i)=>map.set(o,b[i]));mesh=map.get(K.mesh)}
     /* a thin light in the colour of the team around the edge */
-    const tint={value:new T.Color(0,0,0)},mat=curved(K.mesh.material.clone(),{key:'soldier',more:s=>{s.uniforms.uTeam=tint;s.fragmentShader='uniform vec3 uTeam;\n'+s.fragmentShader.replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=uTeam*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);\n#include <lights_physical_fragment>')}});
+    const tint={value:new T.Color(0,0,0)},mat=curved(K.mesh.material.clone(),{key:'soldier',more:s=>{s.uniforms.uTeam=tint;const [c1,c2,c3]=(CAMO[id]||CAMO.ranger).map(k=>{const c=new T.Color(k);return`vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`});
+      s.vertexShader='varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBind=position;');
+      /* the cloth, everything grey or pale, gets a pattern, folds and dirt from the boots up. An armband shows the team */
+      s.fragmentShader='uniform vec3 uTeam;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <lights_physical_fragment>',`{vec3 b=vBind;float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)),cloth=(1.-smoothstep(.3,.5,(hi-lo)/max(hi,.02)))*smoothstep(.035,.16,hi);
+      vec2 p=vec2(b.x*7.+b.z*5.,b.y*8.-b.z*4.);float n1=vn(p+3.)*.65+vn(p*2.7)*.35,n2=vn(p*1.3+19.)*.6+vn(p*3.4+7.)*.4,weave=vn(b.xy*vec2(190.,190.)+b.z*90.);vec3 ca=mix(${c1},${c2},smoothstep(.47,.53,n1));ca=mix(ca,${c3},smoothstep(.57,.62,n2));
+      diffuseColor.rgb=mix(diffuseColor.rgb,ca*(.45+1.5*sqrt(hi))*(.82+.36*weave),cloth*.88);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.13,.075),(1.-smoothstep(-1.,-.45,b.y))*(.35+.5*n1));diffuseColor.rgb*=.86+.2*n2;roughnessFactor=mix(roughnessFactor,.94,cloth);
+      float on=step(.001,uTeam.r+uTeam.g+uTeam.b),band=on*smoothstep(.325,.33,abs(b.x))*(1.-smoothstep(.385,.39,abs(b.x)))*step(.1,b.y);diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*2.6*(.8+.3*weave),band);totalEmissiveRadiance+=uTeam*band*.5;}
+      totalEmissiveRadiance+=uTeam*.42*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.2);\n#include <lights_physical_fragment>`)}});
     mesh.material=mat;mesh.bind(new T.Skeleton(K.mesh.skeleton.bones.map(b=>map.get(b)),K.mesh.skeleton.boneInverses),K.mesh.bindMatrix);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;
     const turn=new T.Group();turn.rotation.y=Math.PI;turn.add(root);G.add(turn);const bones={};mesh.skeleton.bones.forEach(b=>bones[b.name]=b);
     const names=Object.keys(bones).filter(n=>moves.run.T[n+'.q']),hip0=bones.Hips.position.clone(),legs0=moves.idle.T['Hips.p'],hipY=legs0[1]||1;

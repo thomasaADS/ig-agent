@@ -2,11 +2,11 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { getCache } from '@vercel/functions';
-import { No, PITS, apply, auto, cleanCode, hostOf, join, memberId, merge, newCode, newRoom, pitTo, placesIn, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
+import { No, PITS, apply, auto, cleanCode, hostOf, join, memberId, merge, newCode, newRoom, pitTo, placesIn, roomKey, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
 import { TASKS } from '../pit.js';
 
 const rooms = new Map(); // code -> { room, socks: Map(socket -> member id), busy, next, active }
-const IDLE = 12 * 60e3, name = code => `race-room-${process.env.VERCEL_ENV || 'dev'}-${code}`;
+const IDLE = 12 * 60e3, name = roomKey;
 let shared; const cache = () => shared ??= getCache();
 const read = async code => { try { return (await cache().get(name(code))) || null; } catch (e) { console.error('room read failed', e); return null; } };
 

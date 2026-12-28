@@ -1,6 +1,7 @@
 // "Beat me": a finished race that a friend can drive against. Rules only, without storage, so they can be tested.
 import { Refused, cleanName, open } from './_core.js';
 import { cleanPlace } from './_rooms.js';
+import { picture, sceneOf } from './_invite.js';
 
 export const cleanGhostCode = v => typeof v === 'string' && /^[A-HJ-NP-Za-km-z2-9]{10}$/.test(v) ? v : '';
 const whole = (v, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) throw new Refused(400, 'bad_ghost'); return v; };
@@ -34,6 +35,6 @@ export function beatPage(site, code, ghost, l) {
   const to = '/?' + new URLSearchParams({ ...(code ? { beat: code } : {}), ...(lang === 'en' ? {} : { lang }), utm_source: 'challenge' });
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${safe(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(say[2])}"><meta property="og:type" content="website"><meta property="og:site_name" content="Sunset Chase">
-<meta property="og:image" content="${safe(site)}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${safe(site)}/${picture(ghost ? sceneOf({ place: ghost.place }) : '', code)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${safe(to)}"></head><body style="background:#111b24"><a style="color:#ffc02e" href="${safe(to)}">Sunset Chase</a></body></html>`;
 }

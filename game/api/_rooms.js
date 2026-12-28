@@ -19,6 +19,8 @@ const SLACK = 70, MEMORY = 8000, FRESH = 3000, MINE_LIFE = 45e3, MINES = 6; // S
 const SIGS = 25e3, LIMIT = 6 * 60e3, GONE = 9000, FORGET = 60e3, MAX_SPEED = 93, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export class No extends Error {}
 
+/* under this name all instances find a room in the shared cache */
+export const roomKey = code => `race-room-${process.env.VERCEL_ENV || 'dev'}-${code}`;
 export const newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
 export const cleanCode = v => { const c = String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 5 && [...c].every(l => LETTERS.includes(l)) ? c : ''; };
 export const memberId = key => { if (typeof key !== 'string' || !/^[0-9a-f-]{36}$/.test(key)) throw new No('bad_player'); return createHash('sha256').update('room' + key).digest('hex').slice(0, 12); };

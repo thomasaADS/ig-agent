@@ -53,7 +53,7 @@ export function place(rows, id, name, run, now) {
 }
 
 /* The daily challenge: one track, one road and one table for everybody, from midnight to midnight UTC. */
-const DAY = 864e5, ROTA = ['air', 'coast', 'lava', 'sea', 'space', 'dirt', 'ice'];
+const DAY = 864e5, ROTA = ['air', 'coast', 'lava', 'sea', 'space', 'jungle', 'dirt', 'neon', 'ice'];
 export const dayOf = now => new Date(now).toISOString().slice(0, 10);
 export function daily(now) {
   const day = dayOf(now), n = Math.floor(now / DAY);

@@ -1,14 +1,14 @@
 /* The arenas: the ground, how things drive, sail and fly there, the weapons and the bots. No pictures here (see arena.js),
    so that it can be tested. Everyone works out their own vehicle; the host works out the bots as well. The one who shoots
    decides whether it hits, the one who is hit works out the damage. */
-export const KINDS=['land','sea','air','tlv','town'],R={land:128,sea:140,air:190,tlv:96,town:84},TIME=180,SIZE=8,BIG=16;
-/* tlv and town are fought on foot */
-export const onFoot=k=>k==='tlv'||k==='town';
+export const KINDS=['land','sea','air','tlv','town','snow','nite','ruins'],R={land:128,sea:140,air:190,tlv:96,town:84,snow:86,nite:84,ruins:84},TIME=180,SIZE=8,BIG=16;
+/* fought on foot: a boulevard, a desert town, a polar base, a city at night and a temple in the jungle */
+const FOOT=['tlv','town','snow','nite','ruins'],FLAT=['tlv','nite'];export const onFoot=k=>FOOT.includes(k);
 /* missions. free: everybody against everybody. The others are two teams of eight: team: most takedowns, flag: bring theirs home,
    zone: hold the middle, base: destroy their reactor. LIMIT: what wins at once, otherwise time decides. */
 export const TASKS=['free','team','flag','zone','base'],LIMIT={team:40,flag:3,zone:90,base:1},limitOf=(task,kind)=>task==='flag'&&!onFoot(kind)?5:LIMIT[task],timeOf=task=>task==='free'?TIME:300;
-export const HOMES={land:[[0,0,102],[0,0,-102]],sea:[[0,0,118],[0,0,-120]],air:[[0,48,150],[0,48,-150]],tlv:[[0,0,82],[0,0,-82]],town:[[0,0,70],[0,0,-70]]},/* on foot the flag and the reactor stand in front of the place where the team appears */
-  STANDS={...HOMES,tlv:[[0,0,53],[0,0,-53]],town:[[0,0,47],[0,0,-47]]},ZONES={land:[0,6,0,27],sea:[0,0,0,30],air:[0,42,0,48],tlv:[0,0,0,14],town:[0,0,0,14]};
+export const HOMES={land:[[0,0,102],[0,0,-102]],sea:[[0,0,118],[0,0,-120]],air:[[0,48,150],[0,48,-150]],tlv:[[0,0,82],[0,0,-82]],town:[[0,0,70],[0,0,-70]],snow:[[0,0,70],[0,0,-70]],nite:[[0,0,70],[0,0,-70]],ruins:[[0,0,70],[0,0,-70]]},/* on foot the flag and the reactor stand in front of the place where the team appears */
+  STANDS={...HOMES,tlv:[[0,0,53],[0,0,-53]],town:[[0,0,47],[0,0,-47]],snow:[[0,0,47],[0,0,-47]],nite:[[0,0,50],[0,0,-50]],ruins:[[0,0,47],[0,0,-47]]},ZONES={land:[0,6,0,27],sea:[0,0,0,30],air:[0,42,0,48],tlv:[0,0,0,14],town:[0,0,0,14],snow:[0,0,0,14],nite:[0,0,0,14],ruins:[0,0,0,14]};
 /* a soldier's own rifle, by class. rate: seconds between shots, hit: how many of them hit up close */
 export const GUNS={ranger:{rate:.11,dmg:5.2,reach:52,hit:.62},sniper:{rate:.28,dmg:9,reach:34,hit:.6,arm:'sniper',n:4},heavy:{rate:.075,dmg:4.4,reach:44,hit:.5},medic:{rate:.09,dmg:4.4,reach:40,hit:.62}};
 /* standing, crouching, lying: the height of the eyes, of the body, and from where on it is the head. Low walls are 1.15 high. */
@@ -44,10 +44,13 @@ function landShape(x,z){
   if(r>R.land-1){const q=Math.atan2(z,x),o=r-R.land+1-3.2-2.6*Math.sin(q*13)-1.6*Math.sin(q*31+2),t=20+6*Math.sin(q*5+1)+3*Math.sin(q*17);h+=(r-R.land+1)*.25+t*.55*smooth(0,5,o)+t*.45*smooth(9,15,o)+1.2*Math.sin(x*.4)*Math.cos(z*.37)*smooth(3,8,o)}return h}
 /* the desert town: low dunes, flat in the middle and at both ends, and a bank of sand around it */
 function townShape(x,z){const r=Math.hypot(x,z);let h=(.7*Math.sin(x*.07+1)*Math.cos(z*.06)+.35*Math.sin(x*.16+z*.1))*smooth(16,30,r)*smooth(12,26,Math.hypot(x,Math.abs(z)-70));if(r>R.town-3){const o=r-R.town+3,q=Math.atan2(z,x);h+=smooth(0,16,o)*(9+3*Math.sin(q*5+1)+1.5*Math.sin(q*13))+smooth(20,60,o)*14}return h}
-const grids={},landGrid=(k='land')=>{if(grids[k])return grids[k];const grid=grids[k]=new Float32Array(N*N),f=k==='town'?townShape:landShape;for(let j=0;j<N;j++)for(let i=0;i<N;i++)grid[j*N+i]=f(i*CELL-HALF,j*CELL-HALF);return grid};
+/* the same bowl with other ground: drifts of snow, and a jungle floor with a low hill on each side */
+function wildShape(x,z,k){const r=Math.hypot(x,z),q=Math.atan2(z,x),calm=smooth(15,30,r)*smooth(12,26,Math.hypot(x,Math.abs(z)-70)),E=R[k]-3;let h=k==='snow'?(1.1*Math.sin(x*.06+2)*Math.cos(z*.05+1)+.45*Math.sin(x*.13-z*.09))*calm:(.9*Math.sin(x*.05)*Math.cos(z*.07+2)+.4*Math.sin(x*.15+z*.12))*calm;
+  if(r>E){const o=r-E;h+=k==='snow'?smooth(0,14,o)*(8+3*Math.sin(q*7+2)+2*Math.sin(q*17))+smooth(16,70,o)*(26+12*Math.sin(q*5)):smooth(0,12,o)*(6+2.5*Math.sin(q*6)+1.5*Math.sin(q*15+1))+smooth(18,70,o)*16}return h}
+const grids={},landGrid=(k='land')=>{if(grids[k])return grids[k];const grid=grids[k]=new Float32Array(N*N),f=k==='town'?townShape:k==='land'?landShape:(x,z)=>wildShape(x,z,k);for(let j=0;j<N;j++)for(let i=0;i<N;i++)grid[j*N+i]=f(i*CELL-HALF,j*CELL-HALF);return grid};
 /* the ground is drawn from the same grid, so that wheels and picture agree */
 export const LAND={N,CELL,HALF,at:(i,j,k)=>landGrid(k)[j*N+i]};
-export function landAt(x,z,kind='land'){if(kind==='tlv')return 0;const g=landGrid(kind),u=clamp((x+HALF)/CELL,0,N-1.001),v=clamp((z+HALF)/CELL,0,N-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*N+i;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+N]*(1-a)+g[k+N+1]*a)*b}
+export function landAt(x,z,kind='land'){if(FLAT.includes(kind))return 0;const g=landGrid(kind),u=clamp((x+HALF)/CELL,0,N-1.001),v=clamp((z+HALF)/CELL,0,N-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*N+i;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+N]*(1-a)+g[k+N+1]*a)*b}
 export const waveAt=(x,z,t)=>.5*Math.sin(x*.085+t*1.1)+.42*Math.sin(z*.12-t*1.25+x*.045)+.2*Math.sin((x+z)*.27+t*2);
 
 const box=(x,z,hx,hz,a,top,low=-9)=>({t:'b',x,z,hx,hz,c:Math.cos(a),s:Math.sin(a),a,top,low,r:Math.hypot(hx,hz)}),post=(x,z,r,top=99,low=-9)=>({t:'c',x,z,r,top,low}),ball=(x,y,z,r,o)=>({t:'s',x,y,z,r,top:y+r,low:y-r,...o});
@@ -69,11 +72,36 @@ function layout(kind){
     for(const [x,z] of[[10.6,24],[10.6,38],[-10.6,-24],[-10.6,-38],[15.6,-2],[-15.6,3],[10.6,-48],[-10.6,48],[15.6,58],[-15.6,-60],[-10.6,16],[10.6,-20],[15.6,-72],[-15.6,72]])solid.push({...box(x,z,1.05,2.2,0,1.5),kind:'parked'});
     for(const [x,z,a] of[[42,0,.1],[-42,-2,-.1],[41,58,0],[-41,-58,0],[42,-34,.2],[-42,32,-.2]])solid.push({...box(x,z,1.7,1.1,a,1.4),kind:'bin'});
     return{solid,ramps,pads:[[0,-8],[0,8],[-30,-60],[30,60],[30,-30],[-30,30],[42,-15],[-42,15],[14,46],[-14,-46],[0,38],[0,-38],[-42,-44],[42,44],[13,-66],[-13,66],[30,15],[-30,-15]]}}
+  /* containers with a way up, on foot: x, z, angle, which side the ramp is on */
+  const platforms=(solid,y,list,k='crate')=>{const ramps=[];for(const [x,z,a,e] of list){const h=y(x,z)+3.1;solid.push({...box(x,z,1.7,4.4,a,h),kind:k});ramps.push(a?{x,z:z+e*3,a:Q0,w:2.4,l:8.6,h:3.1}:{x:x+e*3,z,a:0,w:2.4,l:8.6,h:3.1})}return ramps},both=l=>l.flatMap(o=>[o,[-o[0],-o[1],...o.slice(2)]]);
+  if(kind==='snow'){const solid=[],y=(x,z)=>landAt(x,z,'snow'),put=(k,hx,hz,h,l)=>{for(const [x,z,a=0] of both(l))solid.push({...box(x,z,hx,hz,a,y(x,z)+h),kind:k})},pole=(k,r,h,l,o)=>{for(const [x,z,q] of l)solid.push({...post(x,z,r*(q||1),y(x,z)+h*(q||1)),kind:k,size:q||1,...o})};
+    pole('mast',1.5,30,[[0,0]]);pole('dome',7.4,8,both([[49,9]]));put('hut',2.75,4.4,5.4,[[24,17,.12],[26,-15,Q0+.1],[8,43,Q0],[43,38,.6],[-31,33,-.4],[52,-28,.15]]);put('tank',1.5,3.2,3,[[37,-3,0],[37,-11,0]]);
+    const ramps=platforms(solid,y,[[15,34,0,1],[-15,-34,0,-1],[-63,-20,Q0,1],[63,20,Q0,-1]]);
+    put('drift',2.4,.6,1.15,[[0,10],[11,0,Q0],[-13,29,.3],[27,3,Q0],[0,26],[-6,57],[9,56,.2],[36,27,.8],[-36,17,-.7],[18,-4,.9]]);put('sled',1.1,2.3,1.6,[[-8,20,.6],[-24,45,.2],[-42,8,1.3]]);put('boxes',1.3,1.3,1.5,[[-14,12,.4],[14,14,.9],[-22,2,.2],[31,46,.3]]);
+    pole('rock',.86,1.1,both([[-64,24,3.4],[24,62,2.6],[-30,61,2.4],[60,-46,3]]));pole('pine',.38,9,both([[-18,37],[41,22],[-52,37],[-57,-9],[33,57],[-44,50],[-10,66]]));
+    return{solid,ramps,pads:both([[0,4.5],[38,3],[15,34],[63,20],[0,34],[18,8],[-56,44],[30,28],[-37,56]]).concat([[40,-20]])}}
+  if(kind==='nite'){const solid=[],ramps=platforms(solid,()=>0,[[-60,12,Q0,1],[60,-12,Q0,-1]]),put=(k,hx,hz,h,l)=>{for(const [x,z,a=0] of both(l))solid.push({...box(x,z,hx,hz,a,h),kind:k})};
+    /* an avenue and a cross street, four blocks with alleys and yards between the towers */
+    let n=0;for(const [x,z,hx,hz] of[[20,19,8,9],[47,18,8,8],[20,45,8,8],[45,44,7,8]])for(const ex of[1,-1])for(const ez of[1,-1])solid.push({...box(x*ex,z*ez,hx,hz,0,[26,20,34,23,40,29][(n*5+(ex>0)+(ez>0)*2)%6]),kind:'tower',n:n++});
+    solid.push({...post(0,0,2.2,1.3),kind:'holo'});
+    put('block',2.4,.42,1.15,[[0,11],[11,0,Q0],[-5,24,.2],[5,37,-.2],[0,58],[-31,4,Q0],[45,-4,Q0],[33,31,.1],[-33,31,-.1],[62,2,Q0]]);put('hulk',1.05,2.2,1.45,[[6.6,18],[-7,33,.1],[6.8,48,-.1],[23,-6,Q0],[-58,5,1.3],[34,52,.2]]);
+    put('stand',1.9,1,2.6,[[-9,8,-.75],[33,14,Q0],[-34,46,Q0]]);put('vend',1.7,.45,2.1,[[10.8,28.2,Q0],[-10.8,28.2,Q0],[36.4,18,Q0]]);
+    return{solid,ramps,pads:both([[0,5],[33,31],[-33,31],[0,32],[20,4],[-20,4],[60,0],[31.5,56],[-31.5,56],[33,8],[0,62]])}}
+  if(kind==='ruins'){const solid=[],y=(x,z)=>landAt(x,z,'ruins'),put=(k,hx,hz,h,l)=>{for(const [x,z,a=0] of both(l))solid.push({...box(x,z,hx,hz,a,y(x,z)+h),kind:k})},pole=(k,r,h,l)=>{for(const [x,z,q=1] of l)solid.push({...post(x,z,r*q,y(x,z)+h*q),kind:k,size:q})};
+    pole('altar',2.1,1.3,[[0,0]]);put('temple',8.2,11.6,20,[[47,-4,0]]);put('idol',2.9,2.9,8,[[24,19,.4],[-25,42,2.6]]);
+    pole('column',.75,5.4,both([[9,9],[-9,9],[13.5,0],[6,40],[-6,40],[31,14],[31,-22]]));put('fallen',2.6,.62,1.15,[[0,17,.1],[-19,9,1.2],[18,31,-.5],[-34,24,.7],[0,57,0],[-10,50,.3],[36,34,.9],[21,-3,Q0]]);
+    put('ruinwall',2.8,.35,1.9,[[-15,24,.2],[11,-24,.1],[25,3,Q0],[-31,-8,Q0],[42,24,.3]]);const ramps=platforms(solid,y,[[14,43,0,1],[-14,-43,0,-1],[-61,-26,Q0,1],[61,26,Q0,-1]],'slab');
+    pole('trunk',1,14,both([[-19,33],[33,47],[-45,33],[-60,6],[57,-32],[18,60],[-36,56],[22,-13]]));pole('rock',.86,1.1,both([[-62,28,2.8],[28,66,2.4],[-20,64,2],[52,46,2.6]]));
+    return{solid,ramps,pads:both([[0,4.5],[36,8],[14,43],[61,26],[0,34],[18,8],[-54,44],[30,28],[-40,16]])}}
   if(kind==='town'){const solid=[],y=(x,z)=>landAt(x,z,'town');
     for(const [x,z,a] of[[-24,18,0],[25,-17,Q0],[27,20,3.1],[-26,-20,1.6],[-50,2,.2],[51,-2,3],[-46,38,1.4],[47,-39,0],[-10,43,3.14],[11,-43,.1],[44,44,2],[-45,-43,.6]])solid.push({...box(x,z,5.2,5.2,a,y(x,z)+7.4),kind:'ruin'});
     solid.push({...post(0,0,1.7,1.3),kind:'well'});
     const ramps=[];for(const [x,z,a,e] of[[16,38,0,1],[-17,-38,0,-1],[-62,-22,Q0,1],[62,23,Q0,1]]){const h=y(x,z)+3.1;solid.push({...box(x,z,1.7,4.4,a,h),kind:'crate'});ramps.push(a?{x:x,z:z+e*3,a:Q0,w:2.4,l:8.6,h:3.1}:{x:x+e*3,z,a:0,w:2.4,l:8.6,h:3.1})}
     for(const [x,z,a] of[[0,10,0],[0,-10,0],[11,0,Q0],[-11,0,Q0],[-13,31,.3],[14,-31,.3],[34,3,Q0],[-35,-4,Q0],[0,26,0],[0,-26,0],[-6,57,0],[7,-57,0],[8,56,.2],[-8,-56,.2],[36,31,.8],[-36,-31,.8],[-34,28,-.7],[35,-28,-.7]])solid.push({...box(x,z,2.4,.6,a,y(x,z)+1.15),kind:'bags'});
+    /* burnt cars, market stalls and what is left of the walls of houses */
+    for(const [x,z,a] of[[-8,21,.6],[9,-21,.6],[40,11,1.2],[-40,-11,1.2],[-23,43,.2],[23,-43,.2]])solid.push({...box(x,z,1.05,2.2,a,y(x,z)+1.4),kind:'hulk'});
+    for(const [x,z,a] of[[-14,12,.7],[14,-12,.7],[-13,-14,-.8],[13,14,-.8]])solid.push({...box(x,z,1.7,.9,a,y(x,z)+1.05),kind:'stall'});
+    for(const [x,z,a] of[[43,-22,.2],[-43,22,.2],[53,14,0],[-53,-14,0],[21,5,Q0],[-21,-5,Q0]])solid.push({...box(x,z,2.8,.28,a,y(x,z)+1.7),kind:'ruinwall'});
     for(const [x,z,q] of[[-64,20,3],[65,-18,3],[24,60,2.6],[-26,-61,2.6],[-28,60,2],[30,-58,2]])solid.push({...post(x,z,q*.86,y(x,z)+q*1.1),kind:'rock',size:q});
     return{solid,ramps,pads:[[0,4.5],[-38,14],[38,-14],[16,38],[-17,-38],[-62,-22],[62,23],[0,34],[0,-34],[-18,0],[18,0],[-56,48],[56,-48],[30,46],[-31,-46],[-36,56],[37,-56]]}}
   return{solid:[ball(0,34,0,17,{kind:'isle',size:20}),ball(92,48,-60,12,{kind:'isle',size:14}),ball(-86,28,72,13,{kind:'isle',size:15}),ball(-70,56,-88,10,{kind:'isle',size:12}),ball(72,22,96,11,{kind:'isle',size:13}),ball(140,34,34,9,{kind:'isle',size:11}),...[[-128,-10,9,62],[36,-126,8,54],[-30,140,8,50],[128,-116,9,66],[-136,-108,8,46],[54,30,6,38],[-46,-28,6,42],[-130,118,8,58],[118,124,8,52]].map(([x,z,r,top])=>({...post(x,z,r,top),kind:'spire',size:r}))],ramps:[],
@@ -100,7 +128,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
       else if(px*px+pz*pz<o.r*o.r){ // where the line is inside the box, seen from above, and whether it is below its top there
         const ux=a.x-o.x,uz=a.z-o.z,u=ux*o.c-uz*o.s,v=ux*o.s+uz*o.c,du=dx*o.c-dz*o.s,dv=dx*o.s+dz*o.c;let q0=0,q1=1;for(const [w,d,h] of[[u,du,o.hx],[v,dv,o.hz]]){if(Math.abs(d)<1e-6){if(Math.abs(w)>h)q1=-1;continue}const e=(-h-w)/d,g=(h-w)/d;q0=Math.max(q0,Math.min(e,g));q1=Math.min(q1,Math.max(e,g))}
         if(q1>q0&&a.y+eye+Math.min(dy*q0,dy*q1)<o.top)return false}}
-    if(!air&&!sea&&kind!=='tlv')for(let i=1;i<10;i++){const q=i/10;if(landAt(a.x+dx*q,a.z+dz*q,kind)>a.y+(foot?eye+.1:1.6)+dy*q)return false}return true}
+    if(!air&&!sea&&!FLAT.includes(kind))for(let i=1;i<10;i++){const q=i/10;if(landAt(a.x+dx*q,a.z+dz*q,kind)>a.y+(foot?eye+.1:1.6)+dy*q)return false}return true}
   /* pushes something out of what is solid; gives back the direction it was pushed, or null */
   function solid(p,rad){let hit=null;for(const o of W.solid){if(p.y>o.top-.4||p.y+1<o.low)continue;const dx=p.x-o.x,dz=p.z-o.z;
       if(o.t==='s'){const dy=p.y-o.y,d=Math.hypot(dx,dy,dz)||.01,g=o.r+rad-d;if(g>0){p.x+=dx/d*g;p.y+=dy/d*g;p.z+=dz/d*g;hit={x:dx/d,y:dy/d,z:dz/d}}}
@@ -207,7 +235,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
   /* ---------- weapons ---------- */
   const front=(f,o)=>{const dx=o.x-f.x,dy=o.y-f.y,dz=o.z-f.z,d=Math.hypot(dx,dy,dz)||.01,k=air?Math.cos(f.p):1;return{d,cos:(-Math.sin(f.a)*k*dx-Math.cos(f.a)*k*dz+(air?Math.sin(f.p)*dy:0))/(air?d:Math.hypot(dx,dz)||.01)}};
   function aim(f,cone,reach){let best=null,s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const {d,cos}=front(f,o);if(d>reach||cos<cone&&d>(foot?1.6:4))continue;const w=d*(2.2-cos)+(o.down>0?45:o.core?30:0);if(w<s&&sight(f,o)){s=w;best=o}}return best}
-  function gun(f,dt){f.look=(f.look||0)-dt;const G=foot?GUNS[f.car]||GUNS.ranger:null,far=G?G.reach:air?125:62,rate=G?G.rate:.1;if(foot&&f.ctl.trigger!==null&&!f.bot&&f.look>0&&!f.ctl.trigger)f.fire='';if(f.look<=0){f.look=.14;f.fire=foot&&f.ctl.trigger===false?'':f.safe>0&&!foot||f.jam>0||f.down>0||f.scope||foot&&f.boost?'':aim(f,air?.972:foot?.965:.955,far)?.id||''}if(!f.fire)return;const o=all.get(f.fire);if(!o||o.dead>0){f.fire='';return}
+  function gun(f,dt){f.look=(f.look||0)-dt;const G=foot?GUNS[f.car]||GUNS.ranger:null,far=G?G.reach:air?125:62,rate=G?G.rate:.1;if(f.ctl.trigger===false&&!f.bot)f.fire='';if(f.look<=0){f.look=.14;f.fire=f.ctl.trigger===false&&!f.bot?'':f.safe>0&&!foot||f.jam>0||f.down>0||f.scope||foot&&f.boost?'':aim(f,air?.972:foot?.965:.955,far)?.id||''}if(!f.fire)return;const o=all.get(f.fire);if(!o||o.dead>0){f.fire='';return}
     f.gun-=dt;while(f.gun<=0){f.gun+=rate;const d=Math.hypot(o.x-f.x,o.y-f.y,o.z-f.z),k=(G?G.hit*(f.bot?.4:1)*(1-.3*clamp((o.v||0)/9,0,1))*[1,1.12,1.25][f.low|0]*(o.core?1.4:[1,.85,.68][o.low|0]):f.bot?.5:.8)*(1-.5*d/far);fx('shot',{f,o});if(dice()<k)f.sum=(f.sum||0)+(G?G.dmg:2.3)*(1+.22*f.up.power)}
     f.tell=(f.tell||0)-dt;if(f.sum&&f.tell<=0){f.tell=.2;hit(f,o,f.sum,'gun');f.sum=0}}
   const SH=foot?THROWN:SHOTS,ahead=foot?.9:2.4;function shoot(k,f,to,own,a=f.a,p=f.p,dmg=SH[k].dmg){const s=SH[k],id=f.id+'-'+seq++;shots.push({id,k,own,from:f.id,to,x:f.x-Math.sin(a)*ahead,y:f.y+(air?-.3:foot?1.45:1.2),z:f.z-Math.cos(a)*ahead,a,p,v:s.v*(air?1.85:1),t:s.life,s,dmg})}
@@ -288,7 +316,7 @@ export function makePit({kind,seed=1,task='free',host=()=>true,owns=()=>true,out
     if(b.think<0){b.think=rnd(.2,.4);let foe=null,s=1e9;for(const o of all.values()){if(!foes(f,o)||o.dead>0||o.safe>0)continue;const d=Math.hypot(o.x-f.x,o.z-f.z),see=d<95&&sight(f,o),w=d+(see?0:70)+(o.down>0?50:0)+(o.core?35:0);if(w<s){s=w;foe=o;b.see=see}}b.foe=foe?.id||'';
       const w=wish(f,b);b.must=false;let go=foe;if(w?.foe&&all.get(w.foe)){go=all.get(w.foe);b.must=!!go.core}else if(w?.go&&!(w.loose&&Math.hypot(w.go.x-f.x,w.go.z-f.z)<14)){go=w.go;b.must=!!w.must}
       /* around the side and not through the middle, where everybody is */
-      if(go&&(b.must||go.core)&&!flags.some(q=>q.by===f.id&&Math.abs(f.z)<30)&&Math.abs(go.z-f.z)>edge*.85&&Math.abs(f.z)>12){b.lane??=[-1,1,0][Math.floor(dice()*3)];if(b.lane)go={x:b.lane*(kind==='tlv'?42:44),z:f.z*.3}}else b.lane=undefined;
+      if(go&&(b.must||go.core)&&!flags.some(q=>q.by===f.id&&Math.abs(f.z)<30)&&Math.abs(go.z-f.z)>edge*.85&&Math.abs(f.z)>12){b.lane??=[-1,1,0][Math.floor(dice()*3)];if(b.lane)go={x:b.lane*(kind==='tlv'?42:kind==='nite'?34.5:44),z:f.z*.3}}else b.lane=undefined;
       if(!f.arm||hurtBad(f)){let q=hurtBad(f)?60:b.must?10:34;for(const p of[...pads,...parts.values()]){if(!p.part&&(p.back>t||p.y-base(p.x,p.z)>2))continue;const k=p.part?'':what(p),d=Math.hypot(p.x-f.x,p.z-f.z)*(hurtBad(f)&&k==='repair'?.5:1);if(d<q){q=d;go=p}}}
       for(const o of all.values())if(o.team===f.team&&f.team>=0&&o.down>0&&Math.hypot(o.x-f.x,o.z-f.z)<26&&b.role>.3&&!flags.some(q=>q.by===f.id)){go=o;b.must=true}
       b.go=go&&{x:go.x,z:go.z,own:go===foe&&!go.core,core:!!go.core}}
