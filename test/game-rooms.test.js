@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { payer, standings } from '../game/friends.js';
+import { LIVES, clocks, livesFor, makeFriends, payer, standings } from '../game/friends.js';
 import { GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, tidy, view } from '../game/api/_rooms.js';
 
 const T = 1e12, me = name => ({ name, car: 'coupe', paint: 2 });
@@ -114,4 +114,51 @@ test('two servers agree on attacks, mines and takedowns', () => {
   const [a, t] = onRoad(), b = structuredClone(a); apply(a, 'a', { t: 'mine', race: 1, d: 396, x: 1 }, t); apply(a, 'a', { t: 'hit', race: 1, k: 'gun', to: ['b'] }, t); merge(b, structuredClone(a));
   apply(b, 'b', { t: 'wreck', race: 1, by: 'a' }, t + 500); apply(b, 'b', { t: 'boom', race: 1, id: b.mines[0].id }, t + 600);
   merge(a, structuredClone(b)); merge(a, structuredClone(b)); merge(b, structuredClone(a)); assert.deepEqual(view(a, t + 700), view(b, t + 700)); assert.equal(a.kos.length, 1); assert.equal(view(a, t + 700).mines.length, 0); assert.equal(view(a, t + 700).members.find(m => m.id === 'a').kos, 1);
+});
+
+test('a host who goes off to send the invite is the host again on coming back', () => {
+  const r = newRoom('ABCDE', null); join(r, 'a', me('Dana'), T); let now = T;
+  for (; now < T + 5 * 60e3; now += 1500) tidy(r, now); // nobody is connected
+  join(r, 'b', me('Ben'), now); assert.equal(hostOf(r, now), 'b'); // the friend can go on alone
+  for (const end = now + 5 * 60e3; now < end; now += 1500) { apply(r, 'b', { t: 'hi' }, now); tidy(r, now); }
+  assert.equal(view(r, now).members.length, 1); join(r, 'a', me('Dana'), now); assert.equal(hostOf(r, now), 'a');
+  assert.equal(apply(r, 'a', { t: 'start' }, now), true); assert.equal(r.race, 1);
+});
+
+test('after half an hour the place is gone, and on purpose at once', () => {
+  const r = pair(), late = T + 31 * 60e3; apply(r, 'b', { t: 'hi' }, late); tidy(r, late); assert.deepEqual(Object.keys(r.members), ['b']);
+  join(r, 'a', me('Dana'), late); assert.equal(hostOf(r, late + 1), 'b');
+  const q = pair(); apply(q, 'a', { t: 'bye' }, T + 20); tidy(q, T + 30); join(q, 'a', me('Dana'), T + 40); assert.equal(hostOf(q, T + 50), 'b');
+});
+
+test('a room does not fill up with people who are gone', () => {
+  const r = newRoom('ABCDE', null); for (let i = 0; i < 100; i++) { const t = T + i * 10e3; join(r, 'p' + i, me('P' + i), t); tidy(r, t); }
+  assert.ok(Object.keys(r.members).length <= 3 * MAX); assert.ok(r.members.p99);
+});
+
+test('among friends everybody has the same lives, alone the upgrades count', () => {
+  for (const armor of [0, 1, 2, 3, 4]) for (const car of [-1, 0, 2]) { assert.equal(livesFor(true, armor, car), LIVES); assert.equal(livesFor(undefined, armor, car), 3 + armor + car); }
+  assert.ok(LIVES > 2); // one shell takes two
+});
+
+test('slow motion does not hold up your own car against friends', () => {
+  const drive = (slow, friends) => { let d = 0; for (let i = 0; i < 600; i++) d += 45 * clocks(1 / 60, slow, friends).own; return Math.round(d); };
+  assert.equal(drive(true, true), drive(false, true)); assert.equal(drive(false, true), 450); assert.equal(drive(true, false), 189); // alone it stays as it was
+  assert.ok(clocks(1 / 60, true, true).dt < 1 / 60); // what comes at you still slows down
+});
+
+test('coming back from another app opens the connection again at once', () => {
+  const socks = [], listeners = {}, old = {}, tab = {}; let time = T, f;
+  class Sock { constructor() { this.readyState = 0; this.out = []; socks.push(this); } send(m) { this.out.push(JSON.parse(m)); } close() { this.readyState = 3; this.onclose?.({ code: 1000 }); } says(m) { this.onmessage({ data: JSON.stringify(m) }); } live() { this.readyState = 1; this.onopen(); this.says({ t: 'you', id: 'a', code: 'ABCDE' }); } }
+  const fake = { WebSocket: Sock, sessionStorage: { getItem: k => tab[k] ?? null, setItem: (k, v) => { tab[k] = v; } }, location: { origin: 'https://game.test' }, document: { hidden: false, addEventListener: (k, f) => { listeners[k] = f; } } };
+  for (const k in fake) { old[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: fake[k], configurable: true, writable: true }); }
+  const now = Date.now; Date.now = () => time;
+  try {
+    f = makeFriends({ onRoom() {}, onNo() {}, onLink() {} }); const look = (hidden, later) => { time += later; fake.document.hidden = hidden; listeners.visibilitychange(); };
+    look(false, 0); assert.equal(socks.length, 0); // not in a room
+    f.enter('', me('Dana'), null); socks[0].live(); look(true, 0); look(false, 1000); assert.equal(socks.length, 1); // only a glance away
+    look(true, 0); look(false, 120e3); assert.equal(socks.length, 2); assert.equal(socks[0].readyState, 3); // silent for two minutes
+    socks[1].live(); assert.equal(socks[1].out[0].code, 'ABCDE'); assert.equal(socks[1].out[0].key, socks[0].out[0].key); // the same player, in the same room
+    f.leave(); look(true, 0); look(false, 120e3); assert.equal(socks.length, 2);
+  } finally { f?.leave(); Date.now = now; for (const k in old) old[k] ? Object.defineProperty(globalThis, k, old[k]) : delete globalThis[k]; }
 });

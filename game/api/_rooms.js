@@ -9,7 +9,7 @@ export const MODES = ['fight', 'ko', 'race'], KO_TIME = 120e3;
 /* reach: metres between the two cars, every: shortest time between two of the same kind, in ms */
 const HITS = { gun: { reach: 70, every: 900 }, rocket: { reach: 160, every: 1000 }, shell: { reach: 130, every: 4000 }, shock: { reach: 50, every: 7000 }, blast: { reach: 70, every: 9000 }, ram: { reach: 10, every: 500 } };
 const SLACK = 70, MEMORY = 8000, FRESH = 3000, MINE_LIFE = 45e3, MINES = 6; // SLACK: how far two pictures of the same race can be apart
-const LIMIT = 6 * 60e3, GONE = 9000, FORGET = 60e3, MAX_SPEED = 93, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const LIMIT = 6 * 60e3, GONE = 9000, KEEP = 30 * 60e3, MAX_SPEED = 93, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export class No extends Error {}
 
 export const newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
@@ -31,7 +31,8 @@ export function cleanBet(b) {
 export const newRoom = (code, place) => ({ code, rev: 1, place: cleanPlace(place), race: 0, seed: 1, startAt: 0, bet: null, betRev: 0, stake: null, mode: 'fight', played: 'fight', acts: [], mines: [], kos: [], members: {} });
 const here = (m, now) => !m.left && now - m.seen < GONE;
 const present = (room, now) => Object.values(room.members).filter(m => here(m, now));
-/** The host is whoever has been here longest, so the room goes on when somebody leaves. */
+/** The host is whoever has been here longest, so the room goes on when somebody leaves. Whoever only looked away, to send
+    the invite for example, has their place kept for KEEP and is the host again on coming back. */
 export const hostOf = (room, now) => present(room, now).sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1))[0]?.id;
 const racing = (room, m) => m.race === room.race && !m.end && !m.out;
 /** A race is on until everyone who is still connected has finished or given up. */
@@ -41,7 +42,7 @@ export function join(room, id, msg, now) {
   const old = room.members[id];
   if (!old && present(room, now).length >= MAX) throw new No('room_full');
   const m = room.members[id] = old || { id, joined: now, race: -1, d: 0, x: 0, v: 0, end: 0, out: false };
-  if (old && !here(old, now) && now - old.seen > FORGET) m.joined = now;
+  if (old && !here(old, now) && now - old.seen > KEEP) m.joined = now;
   m.left = false; about(m, msg); m.seen = now; return m;
 }
 const about = (m, msg) => { m.name = text(msg.name, 16) || 'Player'; m.car = text(msg.car, 12); m.weapon = text(msg.weapon, 12); m.paint = num(msg.paint | 0, 0, 20); };
@@ -129,7 +130,10 @@ export function merge(room, other) {
 }
 export function tidy(room, now) {
   room.acts = room.acts.filter(a => now - a.at < MEMORY); room.mines = room.mines.filter(x => now - x.at < MINE_LIFE);
-  for (const m of Object.values(room.members)) if (now - m.seen > FORGET || m.left && !(room.race && m.race === room.race)) if (!running(room, now)) delete room.members[m.id]; return room;
+  if (running(room, now)) return room;
+  for (const m of Object.values(room.members)) if (now - m.seen > KEEP || m.left && !(room.race && m.race === room.race)) delete room.members[m.id];
+  const away = Object.values(room.members).filter(m => !here(m, now)).sort((a, b) => b.seen - a.seen); for (const m of away.slice(2 * MAX)) delete room.members[m.id]; // the room stays small
+  return room;
 }
 
 /** What the players get to see. */

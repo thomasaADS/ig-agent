@@ -9,10 +9,11 @@ const IDLE = 12 * 60e3, name = code => `race-room-${process.env.VERCEL_ENV || 'd
 let shared; const cache = () => shared ??= getCache();
 const read = async code => { try { return (await cache().get(name(code))) || null; } catch (e) { console.error('room read failed', e); return null; } };
 
-/* Instances meet in the shared cache: read what the others know, add our own, write it back. */
+/* Instances meet in the shared cache: read what the others know, add our own, write it back. It outlives an empty room, so
+   that a host who went off to send the invite finds the room again. */
 async function sync(box) {
   if (box.busy) return; box.busy = true;
-  try { merge(box.room, await read(box.room.code)); tidy(box.room, Date.now()); await cache().set(name(box.room.code), box.room, { ttl: 900 }); }
+  try { merge(box.room, await read(box.room.code)); tidy(box.room, Date.now()); await cache().set(name(box.room.code), box.room, { ttl: 2400 }); }
   catch (e) { console.error('room sync failed', e); }
   box.busy = false;
 }

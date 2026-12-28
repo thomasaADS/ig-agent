@@ -297,7 +297,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {cityKit,makeCity,PATH} from './city.js';
-import {makeFriends,standings,payer,clock,seeded} from './friends.js';
+import {LIVES,makeFriends,standings,payer,clock,clocks,livesFor,seeded} from './friends.js';
 {
 const $=id=>document.getElementById(id), {t:tr,num}=window.Lang, far=d=>tr('m',{d:num(d)});
 let playKey='loading',playMore='';const label=(k=playKey,more='')=>{playKey=k;playMore=more;$('bPlay').textContent=tr(k)+more};label();
@@ -637,7 +637,7 @@ const LANES=[-5.2,-2.6,0,2.6,5.2], ents=[], keys={}, drag={on:false,id:null,x0:0
 let city=null,mode='menu',S={},shake=0,time=0,hudOld={},sayT=0,turboBtn=false;
 const lvl=id=>save.up[id];
 const ride=()=>CARS.find(c=>c.id===save.car);
-function fresh(){return{s:city?Math.max(30,city.start):0,lap:1,turned:0,cool:0,slow:0,x:0,vx:0,tx:0,speed:30,dist:0,coins:0,kills:0,rank:12,stage:1,hp:3+lvl('armor')+ride().hp,max:3+lvl('armor')+ride().hp,nitro:.5,safe:0,shield:0,triple:0,fire:0,next:50,boss:null,wait:0,curve:0,curveTo:0,curveT:3,boost:false,load:0,jam:0,shove:0,by:null}}
+function fresh(friends){const hp=livesFor(friends,lvl('armor'),ride().hp);return{s:city?Math.max(30,city.start):0,lap:1,turned:0,cool:0,slow:0,x:0,vx:0,tx:0,speed:30,dist:0,coins:0,kills:0,rank:12,stage:1,hp,max:hp,nitro:.5,safe:0,shield:0,triple:0,fire:0,next:50,boss:null,wait:0,curve:0,curveTo:0,curveT:3,boost:false,load:0,jam:0,shove:0,by:null}}
 S=fresh();
 /* size: half width, half length; v: share of our speed that the thing itself drives at */
 const KIND={rival:{w:.95,l:2.1,hp:3,v:.52},truck:{w:1.2,l:3.1,hp:10,v:.42},rock:{w:1.25,l:1,hp:1e9,v:0},mine:{w:.6,l:.6,hp:1,v:0},coin:{w:1,l:.8,v:0,y:1},heal:{w:1.1,l:.9,v:0,y:1.2},triple:{w:1.1,l:.9,v:0,y:1.2},shield:{w:1.1,l:.9,v:0,y:1.2},missile:{w:.35,l:1,hp:1e9,v:0,y:.9},heli:{w:2.6,l:3,hp:60,v:1,y:4.6}};
@@ -722,7 +722,7 @@ function weapon(){
 /* ---------- one step ---------- */
 let sheet='',from=null;
 function step(real){
-  const playing=mode==='play',slowed=playing&&S.slow>0?.42:1,dt=real*slowed;time+=dt;S.cool-=real;S.slow-=real;S.load-=real;S.jam-=real;
+  const playing=mode==='play',{dt,own}=clocks(real,playing&&S.slow>0,!!S.duel);time+=dt;S.cool-=real;S.slow-=real;S.load-=real;S.jam-=real;
   if(playing&&S.duel)hold();
   if(playing){
     const L=keys.ArrowLeft||keys.KeyA,R=keys.ArrowRight||keys.KeyD,dir=(R?1:0)-(L?1:0);
@@ -730,14 +730,14 @@ function step(real){
     S.x+=(S.vx+S.shove)*real;S.shove=damp(S.shove,0,6,real);if(Math.abs(S.x)>6){S.x=Math.sign(S.x)*6;S.vx=0}
     const want=keys.ShiftLeft||keys.ShiftRight||keys.ArrowUp||keys.KeyW||turboBtn;
     S.boost=!S.hold&&S.jam<=0&&want&&S.nitro>(S.boost?0:.12);
-    S.nitro=clamp(S.nitro+(S.boost?-dt/(2.4+.5*lvl('turbo')):dt*.02*ride().n),0,1);
+    S.nitro=clamp(S.nitro+(S.boost?-own/(2.4+.5*lvl('turbo')):own*.02*ride().n),0,1);
     let top=(city?Math.min(50,33+S.stage*3+S.dist/900):Math.min(62,40+S.stage*3.5+S.dist/900))*ride().v+(S.boost?city?24:30:0);
     if(armed()){let lead=0;for(const c of cars.values())lead=Math.max(lead,c.d);top=Math.min(88,top*(1+clamp((lead-S.dist)/500,0,S.duel.until?.22:.12)))} // whoever is behind gets a little help, so that there is a fight
     if(S.jam>0)top*=.6;
     if(city)top=Math.min(top,Math.sqrt(30/Math.max(.001,city.way.bendAhead(S.s)))); // brakes by itself before a corner
     if(S.hold)S.speed=top=0;
-    S.speed=damp(S.speed,top,S.boost||S.speed>top?3:1.3,dt);
-    S.dist+=S.speed*dt;S.safe-=dt;S.shield-=dt;S.triple-=dt;S.fire-=real;
+    S.speed=damp(S.speed,top,S.boost||S.speed>top?3:1.3,own);
+    S.dist+=S.speed*own;S.next+=S.speed*(own-dt);S.safe-=own;S.shield-=own;S.triple-=own;S.fire-=real;
     if((keys.Space||drag.on)&&S.fire<=0&&!S.hold&&S.jam<=0)shoot();
     if(S.duel){S.stage=1+Math.min(4,S.dist/700|0);if(S.duel.until?F.now()>=S.duel.until:S.dist>=S.duel.goal){if(!S.duel.until)S.dist=S.duel.goal;duelEnd(true);return}}
     if(S.wait>0){S.wait-=dt;if(S.wait<=0)bossIn()}else if(S.dist>S.next&&!S.hold)wave();
@@ -963,7 +963,7 @@ const F=makeFriends({
     if(mode!=='play'&&mode!=='pause'&&spot0(v.place)!==spot0(save.place)&&!(v.host===F.id&&!v.on)){moving=true;F.send({t:'busy',busy:true});if(!await travel(goodPlace(v.place))){leave();S=fresh();save.place=goodPlace(v.place)}moving=false;F.send({t:'busy',busy:false});return}
     const m=mine();if(v.on&&m?.in&&!m.end&&!m.out&&myRace!==v.race&&!$('bPlay').disabled)duel(v,m)}});
 const friendLabel=()=>F.in&&F.room?tr('raceOf',{n:F.room.members.filter(m=>m.here).length}):tr('friends');
-function duel(v,m){myRace=v.race;prize='';count('friend_race');audio();if(sheet){$(sheet).hidden=true;sheet='';document.body.classList.remove('showcar')}clear();S=fresh();S.duel={race:v.race,goal:v.goal,startAt:v.startAt,mode:v.played,until:v.until};told.clear();flying.length=0;freeMines();S.speed=0;S.hold=true;S.dist=m.d;{const all=v.members.filter(o=>o.in).map(o=>o.id).sort(),n=all.length;S.x=S.tx=clamp((all.indexOf(F.id)-(n-1)/2)*(n>4?1.6:2.6),-6,6)}S.next=m.d+50;if(city)S.s=Math.min(S.s+m.d,city.end-80);
+function duel(v,m){myRace=v.race;prize='';count('friend_race');audio();if(sheet){$(sheet).hidden=true;sheet='';document.body.classList.remove('showcar')}clear();S=fresh(true);S.duel={race:v.race,goal:v.goal,startAt:v.startAt,mode:v.played,until:v.until};told.clear();flying.length=0;freeMines();S.speed=0;S.hold=true;S.dist=m.d;{const all=v.members.filter(o=>o.in).map(o=>o.id).sort(),n=all.length;S.x=S.tx=clamp((all.indexOf(F.id)-(n-1)/2)*(n>4?1.6:2.6),-6,6)}S.next=m.d+50;if(city)S.s=Math.min(S.s+m.d,city.end-80);
   dice=seeded(v.seed);hudOld={};show('play');$('stand').hidden=false;$('stakeLine').textContent=v.stake?tr(v.stake.who==='first'?'firstPays':'lastPays')+': '+betText(v.stake):'';document.activeElement?.blur();hud()}
 /* Nobody moves before the start; the countdown runs on the server's clock. */
 function hold(){
@@ -1036,7 +1036,7 @@ function drawRoom(){
   $('roomTitle').textContent=raced&&m0?.end?tr('finished',{n:i+1}):tr('friends');$('code').textContent=v.code;
   const status=m=>!m.here&&!m.end?tr('away'):raced&&m.in?ko&&!m.out?m.kos+' KO':m.end?clock(m.end):m.out?tr('dnf'):on?far(Math.round(m.d/10)*10):tr('dnf'):m.busy?tr('building'):tr(m.car);
   $('crew').replaceChildren(...[...order,...rest].map((m,k)=>{const b=el('b','',m.name);b.dir='auto';const wrap=el('span');wrap.style.cssText='display:flex;gap:7px;align-items:baseline';wrap.append(b);const more=[m.id===F.id&&tr('you'),m.id===v.host&&tr('host'),!on&&m.deal&&tr('inBet')].filter(Boolean).join(', ');if(more)wrap.append(el('small','',more));const f=el('span','far',status(m));return row(m,raced&&m.in?k+1:'',[wrap,f])}));
-  {const M=$('mode');if(M.dataset.l!==window.Lang.code){M.dataset.l=window.Lang.code;M.replaceChildren(...['fight','ko','race'].map(k=>new Option(tr(k+'Mode'),k)))}M.value=v.mode;M.disabled=!host;$('modeBox').hidden=on;$('modeNote').textContent=tr(v.mode+'ModeT')}
+  {const M=$('mode');if(M.dataset.l!==window.Lang.code){M.dataset.l=window.Lang.code;M.replaceChildren(...['fight','ko','race'].map(k=>new Option(tr(k+'Mode'),k)))}M.value=v.mode;M.disabled=!host;$('modeBox').hidden=on;$('modeNote').textContent=tr(v.mode+'ModeT')+'. '+tr('equalLives',{n:LIVES})}
   drawBet(v,on);{const p=payer(v);$('owes').hidden=!p;if(p)$('owes').textContent=tr('owes',{name:p.name,what:betText(v.stake)})}
   $('bStart').hidden=!host;$('bStart').disabled=on||here<2||moving;$('bStart').textContent=tr(raced?'rematch':'startAll');$('bRoomMap').hidden=!host||on;$('bRoomWeapon').hidden=$('bRoomCar').hidden=on&&!m0?.end&&!m0?.out&&m0?.in;
   const hostName=v.members.find(m=>m.id===v.host)?.name||'';
