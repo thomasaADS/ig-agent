@@ -5,9 +5,9 @@ import * as T from 'three';
 export const SKIES=['sunset','night','storm'];
 const v3=(r,g,b)=>new T.Vector3(r,g,b);
 /* shared by every material: uLamp: where the lamps on the left and right are along the road, how far apart, how far to the side */
-export const wx={uNight:{value:0},uRain:{value:0},uGloom:{value:v3(.07,.085,.15)},uLamp:{value:new T.Vector4(0,0,40,6)},uLampOn:{value:new T.Vector2(1,1)},uClock:{value:0},uDist:{value:0},uRes:{value:new T.Vector2(1,1)},uMirror:{value:null},uShine:{value:0},uBolt:{value:0}};
+export const wx={uNight:{value:0},uRain:{value:0},uGloom:{value:v3(.07,.085,.15)},uLamp:{value:new T.Vector4(0,0,40,6)},uLampOn:{value:new T.Vector2(1,1)},uClock:{value:0},uDist:{value:0},uRes:{value:new T.Vector2(1,1)},uMirror:{value:null},uShine:{value:0},uBolt:{value:0},/* how a sky picture lies on the sky, and whether a world brings its own: 1, or 2 when it goes on below the horizon */uFit:{value:new T.Vector2(1,.63662)},uOwn:{value:0}};
 
-export const HEAD=`uniform float uNight,uRain,uClock,uDist,uShine,uBolt;uniform vec3 uGloom;uniform vec4 uLamp;uniform vec2 uLampOn,uRes;uniform sampler2D uMirror;varying vec3 vRoad;
+export const HEAD=`uniform float uNight,uRain,uClock,uDist,uShine,uBolt,uOwn;uniform vec2 uFit;uniform vec3 uGloom;uniform vec4 uLamp;uniform vec2 uLampOn,uRes;uniform sampler2D uMirror;varying vec3 vRoad;
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}
 float pools(vec3 r){float P=uLamp.z,a=mod(r.z-uLamp.x+P*.5,P)-P*.5,b=mod(r.z-uLamp.y+P*.5,P)-P*.5,l=r.x+uLamp.w,k=r.x-uLamp.w;float p=1./(1.+(l*l+a*a)/30.),q=1./(1.+(k*k+b*b)/30.);return uLampOn.x*p*p+uLampOn.y*q*q;}

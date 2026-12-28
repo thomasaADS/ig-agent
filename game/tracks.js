@@ -1,9 +1,9 @@
-/* Two tracks of our own next to the coast road and the real streets: a rally through the canyon, and a race at sea on jet skis.
-   A track is kept as a place whose street is ~dirt or ~sea, so rooms, links and the saved game need nothing new. */
+/* Tracks of our own next to the coast road and the real streets: a rally through the canyon, a race at sea on jet skis, and the
+   worlds of worlds.js. A track is kept as a place whose street is ~dirt, ~sea and so on, so rooms, links and the saved game need nothing new. */
 import * as T from 'three';
 
-export const TRACKS={dirt:{lat:0,lon:1,street:'~dirt',city:'',cc:''},sea:{lat:0,lon:2,street:'~sea',city:'',cc:''}};
-export const trackOf=p=>p?.street==='~dirt'?'dirt':p?.street==='~sea'?'sea':'';
+export const TRACKS=Object.fromEntries(['dirt','sea','air','ice','space','lava'].map((k,i)=>[k,{lat:0,lon:i+1,street:'~'+k,city:'',cc:''}]));
+export const trackOf=p=>p?.street?.[0]==='~'&&Object.hasOwn(TRACKS,p.street.slice(1))?p.street.slice(1):'';
 const Q=Math.PI/2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
 /* the swell; the shader below has the same sum */
