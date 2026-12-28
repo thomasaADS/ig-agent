@@ -129,7 +129,8 @@ export function apply(room, id, msg, now) {
     // One race or a series. Going back to one race ends a series that is still open, and its bet.
     case 'series': if (hostOf(room, now) !== id) throw new No('not_host'); if (running(room, now)) return false; count(room, now); room.series = !!msg.on; if (!room.series && room.cup) { if (inCup(room, now)) room.stake = null; room.cup = null; } room.rev++; return true;
     case 'me': about(m, msg); return true;
-    // Voice chat: the sound goes straight from player to player. The room only says who is in and hands over their greetings.
+    // Voice chat: the sound goes straight from player to player where their networks allow it (see soundTo for the rest).
+    // The room only says who is in and hands over their greetings.
     case 'voice': m.voice = typeof msg.on === 'string' ? msg.on.replace(/[^a-z0-9]/g, '').slice(0, 12) : ''; return true;
     case 'sig': {
       const o = typeof msg.to === 'string' && Object.hasOwn(room.members, msg.to) && room.members[msg.to];
@@ -188,6 +189,11 @@ export function view(room, now) {
   return { t: 'room', now, code: room.code, place: room.place, race: room.race, seed: room.seed, startAt: room.startAt, goal: goalOf(room), mode: room.mode, played: room.played, until: TIMES[room.played] ? room.startAt + TIMES[room.played] : 0, on: running(room, now), host: hostOf(room, now) ?? null, bet: room.bet, betRev: room.betRev, stake: room.stake, series: !!room.series, cup: cupView(room, now), tally: tallyView(room, now),
     acts: room.acts.filter(a => now - a.at < FRESH), mines: room.mines.filter(x => !x.gone && now - x.at < MINE_LIFE).map(x => ({ id: x.id, from: x.from, d: x.d, x: x.x, h: x.h || 0 })), kos: room.kos,
     members: members.map(m => ({ id: m.id, name: m.name, car: m.car, paint: m.paint, weapon: m.weapon || '', voice: m.voice || '', pts: m.pts | 0, hp: m.hp | 0, max: m.max || 1, fire: !!m.fire, ...kosOf(room, m), here: here(m, now), busy: !!m.busy, deal: !!room.bet && m.deal === room.betRev, in: m.race === room.race && room.race > 0, d: Math.round(m.d * 10) / 10, x: Math.round(m.x * 100) / 100, h: Math.round((m.h || 0) * 100) / 100, v: Math.round(m.v * 10) / 10, end: m.end, out: m.out, at: m.seen })) };
+}
+/** Sound of somebody without a direct line, for the players named in it: never stored in the room, only passed on. */
+export function soundTo(room, id, msg) {
+  const m = room.members[id]; if (!m?.voice || !Array.isArray(msg.to) || typeof msg.s !== 'string' || msg.s.length > 2400 || !/^[A-Za-z0-9+/]*={0,2}$/.test(msg.s)) return [];
+  return [...new Set(msg.to.slice(0, MAX))].filter(to => typeof to === 'string' && to !== id && Object.hasOwn(room.members, to) && room.members[to].voice);
 }
 /** The greetings of the voice chat hold network addresses, so only the one they are for gets them. */
 export const sigsFor = (room, id, now) => room.sigs.filter(s => s.to === id && now - s.at < SIGS);

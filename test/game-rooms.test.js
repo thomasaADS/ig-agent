@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { payer, standings } from '../game/friends.js';
-import { GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
+import { soundTo, GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
 
 const T = 1e12, me = name => ({ name, car: 'coupe', paint: 2 });
 function pair() { const r = newRoom('ABCDE', { lat: 32, lon: 34, cc: 'IL', street: 'Allenby', city: 'Tel Aviv' }); join(r, 'a', me('Dana'), T); join(r, 'b', me('Ben'), T + 10); return r; }
@@ -199,4 +199,16 @@ test('the room counts who won how many races and series, once each', () => {
   assert.deepEqual(sum(t), [['Dana', 4, 3, 1], ['Ben', 4, 1, 0]]); apply(r, 'a', { t: 'series', on: false }, t + 1); apply(r, 'a', { t: 'series', on: true }, t + 2); assert.deepEqual(sum(t + 3), [['Dana', 4, 3, 1], ['Ben', 4, 1, 0]]);
   const other = pair(); merge(other, structuredClone(r)); assert.deepEqual(view(other, t + 3).tally, view(r, t + 3).tally);
   apply(r, 'b', { t: 'bye' }, t + 4); join(r, 'z', me('Ben'), t + 5); t = drive(r, { a: 41, z: 45 }, t + 100); assert.deepEqual(sum(t), [['Dana', 5, 3, 1], ['Ben', 5, 2, 0]]); // back in a new tab, same row
+});
+
+test('sound without a direct line goes only to friends who are in the call', () => {
+  const r = pair(), s = btoa('abc'); assert.deepEqual(soundTo(r, 'a', { to: ['b'], s }), []); // nobody has joined the call
+  apply(r, 'a', { t: 'voice', on: 'k1' }, T); assert.deepEqual(soundTo(r, 'a', { to: ['b'], s }), []); apply(r, 'b', { t: 'voice', on: 'k2' }, T);
+  assert.deepEqual(soundTo(r, 'a', { to: ['b', 'b', 'a', 'x', '__proto__', 5], s }), ['b']); assert.deepEqual(soundTo(r, 'a', { to: ['b'], s: '' }), ['b']);
+  for (const bad of ['<b>', 'A'.repeat(2401), 7]) assert.deepEqual(soundTo(r, 'a', { to: ['b'], s: bad }), []); assert.deepEqual(soundTo(r, 'x', { to: ['b'], s }), []);
+});
+
+test('a sound comes out of the packing as it went in', async () => {
+  const { pack, unpack } = await import('../game/relay.js'); const f = Float32Array.from({ length: 1600 }, (_, i) => Math.sin(i / 9) * i / 1600), g = unpack(pack(f));
+  assert.equal(pack(f).length <= 2400, true); assert.equal(g.length, 1600); assert.ok(f.every((v, i) => Math.abs(v - g[i]) < .03));
 });

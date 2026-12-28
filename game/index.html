@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Sunset Chase</title>
-<meta name="claude:search" content="A 3D arcade racing and shooting game in English and seven more languages, called Sunset Chase. The player drives a turquoise car along a coastal highway or a real street of any city (from OpenStreetMap), chooses a car and a skill, collects coins, overtakes or shoots rival cars, fights a helicopter boss, buys upgrades in a garage and enters a nickname on a shared leaderboard. Realistic look with a photographed sky and detailed vehicles; an endless runner or combat racer for keyboard and touch.">
-<meta name="description" content="A 3D racing and shooting game on the real streets of any city, in your browser. Race friends live or play alone. Pass 11 rivals, bring down the helicopter and get on the leaderboard.">
+<meta name="claude:search" content="A 3D arcade racing and shooting game in English and seven more languages, called Sunset Chase. The player drives a turquoise car along a coastal highway or a real street of any city (from OpenStreetMap), chooses a car and a skill, collects coins, overtakes or shoots rival cars, fights a different boss in every world, plays a seven-chapter story, buys upgrades in a garage and enters a nickname on a shared leaderboard. Realistic look with a photographed sky and detailed vehicles; an endless runner or combat racer for keyboard and touch.">
+<meta name="description" content="A 3D racing and shooting game on the real streets of any city, in your browser. Race friends live or play alone. Pass 11 rivals, take down the boss and get on the leaderboard.">
 <meta property="og:title" content="Sunset Chase">
 <meta property="og:description" content="Race the real streets of any city in 3D, in your browser. How far can you get?">
 <meta property="og:type" content="website">
@@ -122,7 +122,11 @@ body.replaying>section{visibility:hidden}
 #roomWorlds{text-align:start;display:grid;gap:8px}#roomWorlds h3{margin:0}#roomReel button{background-size:cover;background-position:center;background-color:#22323f;aspect-ratio:1.5;padding:0 10px 7px;display:grid;align-content:end;text-align:start;font-size:16px;line-height:1.15;color:#fff;text-shadow:0 1px 6px #0c141b;min-height:0}#roomReel .on{box-shadow:inset 0 0 0 3px var(--gold)}#roomReel button:disabled{opacity:.55}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#1a2833;border-radius:10px;padding:4px}.tabs button{border-radius:7px;background:none;font-weight:800;color:#c6d0d6}.tabs [aria-pressed=true]{background:var(--gold);color:var(--plum)}#kindNote{text-align:start;color:#e8edf0}#kindNote:empty{display:none}
 #dayBox{display:grid;gap:4px;justify-items:start;text-align:start;border-radius:12px;padding:64px 16px 16px;background-size:cover;background-position:center 40%}#dayBox b{font-size:24px;line-height:1.1}#dayBox small{font-size:15px;color:#e8edf0}#dayBox .go{margin-top:8px}
-#bDaily{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 10px;width:100%;background:var(--sea);color:#fff;padding:8px 14px;line-height:1.3}#bDaily b{font-weight:800;font-size:18px}#bDaily small{font-size:14px;font-variant-numeric:tabular-nums}
+.duo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;width:100%}.duo button{display:grid;align-content:start;justify-items:center;color:#fff;padding:9px 10px;line-height:1.25;text-align:center}#bDaily{background:var(--sea)}#bStory{background:#a63a24}.duo b{font-weight:800;font-size:18px}
+#chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}#chapters .shot{aspect-ratio:1.9;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 12px 9px;text-align:start}#chapters .shot>*{position:relative;inset:auto;z-index:1;margin:0;padding:0;text-shadow:0 1px 6px #0c141b}#chapters b{font-size:19px}#chapters small{font-size:14px;font-weight:800;color:var(--gold)}#chapters .no{filter:grayscale(1) brightness(.55)}
+#taleSheet{background:#0c141b;place-items:end center}#talePic{position:fixed;inset:0 0 34% 0;background-size:cover;background-position:center}#talePic::after{content:'';position:absolute;inset:0;background:linear-gradient(#0c141b00 55%,#0c141b)}#taleSheet .card{position:relative;text-align:start;gap:10px}#taleSheet .row{justify-content:start}#taleNo{color:var(--gold);font-weight:800}#taleText{font-size:19px;line-height:1.45}#taleSheet h2{font-size:calc(46px*var(--k))}#taleNote:empty{display:none}
+@media(orientation:landscape) and (min-width:700px){#talePic{inset:0 0 0 40%}[dir=rtl] #talePic{inset:0 40% 0 0}#talePic::after{background:linear-gradient(90deg,#0c141b,#0c141b00 40%)}[dir=rtl] #talePic::after{background:linear-gradient(270deg,#0c141b,#0c141b00 40%)}#taleSheet{place-items:center start}#taleSheet .card{width:min(420px,38vw);margin-inline-start:2vw}}
+.duo small{font-size:14px;font-variant-numeric:tabular-nums}
 #dareBox{display:flex;align-items:center;gap:8px;width:100%;background:#0c141bE6;border-radius:10px;padding-inline-start:14px}#dareBox p{flex:1;margin:8px 0;font-weight:800;line-height:1.3}#dareBox button{width:44px;background:none;padding:12px}#dareBox svg,#bBeat svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#dareBox svg{width:20px;display:block}
 #bBeat{display:flex;align-items:center;gap:9px;background:#1f8a4c;color:#fff;font-weight:800;font-size:18px;padding:8px 20px}#bBeat svg{width:24px;height:24px}#dareRow button:disabled{opacity:.5}#rDare:empty{display:none}#rDare{font-weight:800;font-size:20px;color:var(--gold)}#endTitle.long{font-size:calc(clamp(36px,8vw,58px)*var(--k))}
 #places small{font-size:14px;color:#b8c4cc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -224,7 +228,7 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="icon" id="bPause" data-label="pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
   </div>
-  <div id="bossbar" hidden><span data-t="boss">Attack helicopter</span><div class="bar"><i id="bossHp"></i></div></div>
+  <div id="bossbar" hidden><span id="bossName"></span><div class="bar"><i id="bossHp"></i></div></div>
   <div id="say" role="status"></div>
   <div class="low">
     <div><div class="speed"><span class="num" id="kmh">0</span> km/h</div><div class="life" id="life" role="img"></div><div class="gauge" id="gauge" role="img" data-label="turbo"><div class="bar"><i id="nitro"></i></div></div></div>
@@ -239,7 +243,7 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 <section id="menu">
   <header>
-    <div><h1 data-t="title">Sunset Chase</h1><p data-t="intro">Pass or destroy 11 rivals, bring down the helicopter and collect coins for upgrades.</p></div>
+    <div><h1 data-t="title">Sunset Chase</h1><p data-t="intro">Pass or destroy 11 rivals, take down the boss and collect coins for upgrades.</p></div>
     <div class="side">
       <label class="icon pick lang"><b id="langNow">EN</b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9s.6-6 3.6-9z"/></svg><select id="lang" data-label="language"></select></label>
       <button class="icon" id="bBoard" data-label="board"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 3.8 4M17 6h3.5a3.5 3.5 0 0 1-3.8 4M12 15v4M8 20h8"/></svg></button>
@@ -251,7 +255,7 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="level"><b id="lvl"></b><div class="bar"><i id="xp"></i></div></div>
     <div id="dareBox" role="status" hidden><p id="dareText"></p><button id="bNoDare" data-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="row"><button class="go" id="bPlay" disabled>Loading…</button><button class="alt" id="bFriends" hidden></button></div>
-    <button id="bDaily" hidden><b data-t="daily">Daily challenge</b><small></small></button>
+    <div class="duo"><button id="bStory"><b data-t="story">Story</b><small id="storyLine"></small></button><button id="bDaily" hidden><b data-t="daily">Daily challenge</b><small></small></button></div>
     <div class="picks">
       <button id="bMap"><small data-t="map">Map</small><b></b></button><button id="bCar"><small data-t="car">Car</small><b></b></button><button id="bSky"><small data-t="sky">Weather</small><b></b></button><button id="bWeapon"><small data-t="weapon">Weapon</small><b></b></button><button id="bSkill"><small data-t="skill">Skill</small><b></b></button>
     </div>
@@ -297,6 +301,17 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="skLevel"></div>
   <button id="skUp"></button>
   <div id="skills" role="group" data-label="skill"></div>
+</div></section>
+
+<section class="sheet" id="storySheet" hidden><div class="card">
+  <h2 data-t="story">Story</h2><p data-t="storyT">Someone stole the sunset. Get it back.</p>
+  <div id="chapters"></div>
+  <div class="row"><button class="alt" data-close data-t="close">Close</button></div>
+</div></section>
+
+<section class="sheet" id="taleSheet" hidden><div id="talePic" aria-hidden="true"></div><div class="card">
+  <span id="taleNo"></span><h2 id="taleTitle"></h2><p id="taleText"></p><small id="taleNote" role="status"></small>
+  <div class="row"><button class="go" id="bTale"></button><button class="alt" data-close data-t="close">Close</button></div>
 </div></section>
 
 <section class="sheet" id="weaponSheet" hidden><div class="card">
@@ -365,6 +380,7 @@ import {makeWorlds,WORLDS} from './worlds.js';
 import {makeNight,wx,HEAD,lit,wet,windows,glowing,SKIES} from './night.js';
 import {makeCrash,jolt,kickCar,settle} from './crash.js';
 import {makePath,openPath} from './ghost.js';
+import {BOSS,STORY,starsFor} from './boss.js';
 import {TIMED,LIVES,score,makeFriends,standings,payer,clock,seeded} from './friends.js';
 {
 const $=id=>document.getElementById(id), {t:tr,num}=window.Lang, far=d=>tr('m',{d:num(d)});
@@ -408,7 +424,7 @@ const SKF={blast:{name:'range',put:n=>tr('m',{d:24+8*n})},slowmo:{name:'lasts',p
 /* the car's second weapon, next to the machine gun; cool: seconds to reload */
 const WEAPONS=[{id:'missile',cool:7,icon:'M4 8.5V4h4.5M15.500 4H20v4.5M20 15.500V20h-4.500M8.500 20H4v-4.500M12 8l4 4-4 4-4-4z'},{id:'mine',cool:4,icon:'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M12 6V2.5M12 21.5V18M6 12H2.5M21.5 12H18M7.8 7.8 5.3 5.3M18.7 18.7l-2.5-2.5M16.2 7.8l2.5-2.5M5.3 18.7l2.5-2.5'},{id:'shell',cool:5,icon:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6'},{id:'shock',cool:9,icon:'M13.5 2 5 13.5h6L10 22l9-12h-6.5z'},{id:'flame',cool:7,icon:'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-4 2-7 2 1 3 2.5 3 4.5C12.5 9 12.5 5 12 2z'},{id:'laser',cool:6,icon:'M3 12h13M16 8l4 4-4 4M3 8h5M3 16h5M21 5v3M21 16v3'},{id:'plasma',cool:7,icon:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M19.100 4.900l-1.800 1.800M6.700 17.300l-1.800 1.800'},{id:'swarm',cool:8,icon:'M5 20 9 9l2-5 2 5v4M13 20l3-8 2-4 2 4v3M4 14l3-1M12 15l3-1'}];
 const need=l=>75*l*(l-1), levelOf=xp=>{let l=1;while(l<40&&xp>=need(l+1))l++;return l};
-const save={coins:0,best:0,run:null,nick:'',key:'',pid:'',claim:null,mute:false,up:{gun:0,armor:0,turbo:0,magnet:0},xp:0,car:'racer',boat:'jetski',plane:'jet',paint:0,skill:'blast',weapon:'missile',sky:'sunset',sk:{},place:null,tag:'',day:{day:'',best:0,streak:0,claim:null}};
+const save={coins:0,best:0,run:null,nick:'',key:'',pid:'',claim:null,mute:false,up:{gun:0,armor:0,turbo:0,magnet:0},xp:0,car:'racer',boat:'jetski',plane:'jet',paint:0,skill:'blast',weapon:'missile',sky:'sunset',sk:{},place:null,tag:'',day:{day:'',best:0,streak:0,claim:null},story:[]};
 const driver=()=>levelOf(save.xp), skl=id=>1+(save.sk[id]||0), points=()=>driver()-1-SKILLS.reduce((s,k)=>s+(save.sk[k.id]||0),0);
 const goodPlace=p=>p&&Math.abs(p.lat)<=80&&Math.abs(p.lon)<=180?{lat:+p.lat,lon:+p.lon,street:String(p.street||'').slice(0,80),city:String(p.city||'').slice(0,60),cc:/^[A-Z]{2}$/.test(p.cc)?p.cc:''}:null;
 const cleanNick=v=>typeof v==='string'?v.replace(/[\p{C}\s]+/gu,' ').trim().slice(0,16):'';
@@ -420,6 +436,7 @@ function load(d){
   for(const u of UPS)save.up[u.id]=clamp(d.up?.[u.id]|0,0,4);
   save.xp=clamp(d.xp|0,0,1e7);save.paint=clamp(d.paint|0,0,PAINTS.length-1);for(const k of SKILLS)save.sk[k.id]=clamp(d.sk?.[k.id]|0,0,4);if(points()<0)save.sk={};
   save.car=CARS.find(c=>c.id===d.car&&c.at<=driver())?.id||'racer';save.boat=BOATS.find(c=>c.id===d.boat)?.id||'jetski';save.plane=PLANES.find(c=>c.id===d.plane)?.id||'jet';save.skill=SKILLS.find(k=>k.id===d.skill&&k.at<=driver())?.id||'blast';save.weapon=WEAPONS.find(w=>w.id===d.weapon)?.id||'missile';save.sky=SKIES.includes(d.sky)?d.sky:'sunset';save.place=goodPlace(d.place);
+  save.story=Array.isArray(d.story)?d.story.slice(0,STORY.length).map(n=>clamp(n|0,1,3)):[];
   {const y=d.day;if(y&&/^\d{4}-\d\d-\d\d$/.test(y.day))save.day={day:y.day,best:y.best|0,streak:clamp(y.streak|0,0,9999),claim:y.claim&&typeof y.claim==='object'?y.claim:null}}
 }
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}}
@@ -686,12 +703,13 @@ const own={coupe:curved(car.mat.clone()),truckCar:curved(STAMP.truck.mat.clone()
 /* t: height and place of the tail lamps, j: where the turbo flames start */
 const SHAPE={racer:{g:body.g,t:[.72,2.24],j:2.15},concept:{g:conceptG,t:[.78,2.36],j:2.3},coupe:{g:car.g,t:[.86,2.3],j:2.2},truckCar:{g:STAMP.truck.g,t:[.62,3.34],j:3.2},skiA:{g:tracks.ski,t:[.55,1.98],j:1.9},yacht:{g:tracks.yacht,t:[.9,3.3],j:3.2}};
 /* Models that are only fetched when somebody needs them; until then, or when that fails, a simpler one stands in. */
-const GEN={},LATER={jetski:{t:[.5,1.98],j:1.95},speedboat:{t:[.8,2.6],j:2.7},buggy:{t:[1.05,2.15],j:2},monster:{t:[1.5,2.42],j:2.4},jet:{t:[.5,2.6],j:2.65,f:[.36,.34]},stealth:{t:[.5,1.4],j:1.35,f:[.62,.36]},warbird:{t:[.5,1.8],j:.2,f:[.34,.42]},flame:{arm:true},laser:{arm:true},plasma:{arm:true},aam:{arm:true}},STANDIN={jetski:'skiA',speedboat:'yacht',buggy:'coupe',monster:'truckCar',stealth:'jet',warbird:'jet'};
+const GEN={},LATER={jetski:{t:[.5,1.98],j:1.95},speedboat:{t:[.8,2.6],j:2.7},buggy:{t:[1.05,2.15],j:2},monster:{t:[1.5,2.42],j:2.4},jet:{t:[.5,2.6],j:2.65,f:[.36,.34]},stealth:{t:[.5,1.4],j:1.35,f:[.62,.36]},warbird:{t:[.5,1.8],j:.2,f:[.34,.42]},flame:{arm:true},laser:{arm:true},plasma:{arm:true},aam:{arm:true},...Object.fromEntries(Object.values(BOSS).filter(b=>b.id!=='heli').map(b=>[b.id,{boss:true}]))},STANDIN={jetski:'skiA',speedboat:'yacht',buggy:'coupe',monster:'truckCar',stealth:'jet',warbird:'jet'};
 const PLANE=PLANES.map(b=>b.id),veh=id=>{const w=fleet().some(c=>c.id===id)?id:fleet()[0].id;return SHAPE[w]?w:STANDIN[w]||'racer'};
 const fetching={};let gltf=null;
 const grow=(...ids)=>Promise.all(ids.map(id=>!LATER[id]?0:fetching[id]??=(async()=>{
   try{gltf??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);kit[id]=await Promise.race([gltf.loadAsync('assets/'+id+'.glb'),new Promise((_,no)=>setTimeout(no,20000))]);const b=bake(id);
     if(id==='aam'){const a=b.g.attributes.position,I=b.g.index.array,k=[];for(let i=0;i<I.length;i+=3){const m=f=>(a[f](I[i])+a[f](I[i+1])+a[f](I[i+2]))/3;if(!(m('getY')>.33&&Math.abs(m('getX'))<.09))k.push(I[i],I[i+1],I[i+2])}b.g.setIndex(k);b.g.translate(0,-.21,0)} // without the pylon it hung from
+    if(LATER[id].boss){Object.assign(b.mat,{envMapIntensity:.75});const k=Object.values(BOSS).find(o=>o.id===id).k;b.g.scale(k,k,k);STAMP[id]=b;addPool(id);return}
     if(LATER[id].arm){ARMS[id]=b.g;ARMM[id]=b.mat}else{GEN[id]=b.mat;Object.assign(b.mat,{envMapIntensity:1.15});SHAPE[id]={g:b.g,...LATER[id]};
       const foe={jetski:['js',SKIS],speedboat:['sb',['#f4f1ea']],buggy:['bg',RED],monster:['mt',['#8d2018']],jet:['ej',['#a3262b','#c98a1c','#d9dbdc','#4a5663']],stealth:['bm',['#5b1f2a']],warbird:['ew',['#8f3b22','#6d7a3a']]}[id],big=id==='stealth'?b.g.clone().scale(1.5,1.5,1.5):b.g;foe[1].forEach((c,i)=>{const u=coat();u.stock.value=0;u.paint.value.set(c);STAMP[foe[0]+i]={g:big,mat:tealPaint(b.mat.clone(),u)};addPool(foe[0]+i)})}
     drop1(id);dress()}catch(e){console.warn('model',id,e);delete fetching[id]}})()));
@@ -775,21 +793,21 @@ let dice=Math.random; // in a race between friends everybody gets the same road
 const LANES=[-5.2,-2.6,0,2.6,5.2], ents=[], keys={}, drag={on:false,id:null,x0:0,c0:0};
 let city=null,mode='menu',S={},shake=0,time=0,hudOld={},sayT=0,turboBtn=false,brakeBtn=false;
 /* what is being driven for: nothing, the daily challenge, or a friend's race. Upgrades are then the same for everyone */
-let race=null;const lvl=id=>race?race.up[UPS.findIndex(u=>u.id===id)]:save.up[id],skill1=()=>race?race.sk:skl(save.skill);
+let race=null;const lvl=id=>race?.up?race.up[UPS.findIndex(u=>u.id===id)]:save.up[id],skill1=()=>race?.up?race.sk:skl(save.skill);
 const slot=()=>FLEETS[flying1()?2:atSea()?1:0],fleet=()=>slot()[1],mount=()=>save[slot()[0]],ride=()=>fleet().find(c=>c.id===mount());
-function fresh(){return{combo:0,h:flying1()?2:0,ty:2,alt:2,vh:0,air:0,flip:0,brake:false,s:city?Math.max(30,city.start):0,lap:1,turned:0,cool:0,slow:0,x:0,vx:0,tx:0,speed:30,dist:0,coins:0,kills:0,rank:12,stage:1,hp:3+lvl('armor')+ride().hp,max:3+lvl('armor')+ride().hp,nitro:.5,safe:0,shield:0,triple:0,fire:0,next:50,boss:null,wait:0,curve:0,curveTo:0,curveT:3,boost:false,load:0,jam:0,shove:0,by:null,down:0,dead:false,j:jolt(),path:makePath(),seed:race?.seed??Math.random()*2**31|0,waves:0}}
+function fresh(){return{combo:0,h:flying1()?2:0,ty:2,alt:2,vh:0,air:0,flip:0,brake:false,s:city?Math.max(30,city.start):0,lap:1,turned:0,cool:0,slow:0,x:0,vx:0,tx:0,speed:30,dist:0,coins:0,kills:0,hits:0,rank:race?.mates?race.mates+1:12,stage:race?.mates?1+(race.story>>1):1,hp:3+lvl('armor')+ride().hp,max:3+lvl('armor')+ride().hp,nitro:.5,safe:0,shield:0,triple:0,fire:0,next:50,boss:null,wait:0,curve:0,curveTo:0,curveT:3,boost:false,load:0,jam:0,shove:0,by:null,down:0,dead:false,j:jolt(),path:makePath(),seed:race?.seed??Math.random()*2**31|0,waves:0}}
 S=fresh();
 /* size: half width, half length; v: share of our speed that the thing itself drives at */
 const KIND={ramp:{w:1.75,l:3,v:0},rival:{w:.95,l:2.1,hp:3,v:.52},truck:{w:1.2,l:3.1,hp:10,v:.42},rock:{w:1.25,l:1,hp:1e9,v:0},mine:{w:.6,l:.6,hp:1,v:0},coin:{w:1,l:.8,v:0,y:1},heal:{w:1.1,l:.9,v:0,y:1.2},triple:{w:1.1,l:.9,v:0,y:1.2},shield:{w:1.1,l:.9,v:0,y:1.2},missile:{w:.35,l:1,hp:1e9,v:0,y:.9},heli:{w:2.6,l:3,hp:60,v:1,y:4.6}};
 function spawn(k,x,z=-190,more){
-  const air=flying1(),g=air&&k==='rival'?STAMP.ew0&&Math.random()<.35?'ew'+(Math.random()*2|0):'ej'+(Math.random()*4|0):air&&k==='truck'?STAMP.bm0?'bm0':'ej0':air&&k==='rock'?'balloon':k==='missile'&&more?.hot?'meteor':k==='rival'?(atSea()?STAMP.js0?'js':'ski':rough()&&STAMP.bg0?'bg':'rival')+(Math.random()*4|0):k==='truck'&&atSea()?STAMP.sb0?'sb0':'yacht0':k==='truck'&&rough()&&STAMP.mt0?'mt0':k==='ramp'?'ramp-'+(track||'road'):k,m=pools[g].get(),d=KIND[k];
+  const air=flying1(),g=air&&k==='rival'?STAMP.ew0&&Math.random()<.35?'ew'+(Math.random()*2|0):'ej'+(Math.random()*4|0):air&&k==='truck'?STAMP.bm0?'bm0':'ej0':air&&k==='rock'?'balloon':k==='missile'&&more?.hot?'meteor':k==='rival'?(atSea()?STAMP.js0?'js':'ski':rough()&&STAMP.bg0?'bg':'rival')+(Math.random()*4|0):k==='truck'&&atSea()?STAMP.sb0?'sb0':'yacht0':k==='truck'&&rough()&&STAMP.mt0?'mt0':k==='ramp'?'ramp-'+(track||'road'):more?.boss||k,m=pools[g].get(),d=KIND[k];
   const e={k,g,m,x,z,y:d.y||0,w:d.w,l:d.l,v:d.v,hp:d.hp,t:rnd(0,6),x0:x,...more};if(air&&k!=='heli'&&k!=='missile'){e.up=more?.up??S.alt;e.y+=e.up;if(k==='rock')e.y+=.2;if(d.w>.9&&d.w<1.3&&d.hp)e.w=1.5}
   if(k==='rival')e.hp+=S.stage-1;
   m.position.set(x,e.y,z);m.rotation.set(0,0,0);ents.push(e);return e}
 /* the height of a thing above the clouds; what lies on the ground has none */
 const high=e=>e.y-(KIND[e.k]?.y||0);
 function drop(e){pools[e.g].put(e.m);if(e.ring)ringPool.put(e.ring);e.dead=true}
-function clear(){for(const e of ents)if(!e.dead)drop(e);ents.length=0;for(const b of shots)unshot(b.m);shots.length=0;S.boss=null;crash.clear()}
+function clear(){for(const e of ents)if(!e.dead)drop(e);ents.length=0;for(const b of shots)unshot(b.m);shots.length=0;S.boss=null;noMarks();crash.clear()}
 const isFoe=e=>e.k==='rival'||e.k==='truck'||e.k==='rock'||e.k==='mine'||e.k==='missile';
 const gives=e=>e.k==='heal'||e.k==='triple'||e.k==='shield';
 
@@ -815,14 +833,53 @@ function wave(){if(!S.duel)dice=seeded(S.seed+ ++S.waves*7919|0);
 function meteors(){for(let i=0,n=1+(dice()*2.4|0);i<n;i++){const x=clamp((i?dice()*12-6:S.x)+dice()*3-1.5,-5.6,5.6),ring=ringPool.get();spawn('missile',x+rnd(6,14)*(dice()<.5?1:-1),-58-i*16,{y:20,aim:x,ring,hot:true});ring.position.set(x,.06,0);ring.rotation.x=0}}
 function say(t,s=1.6){$('say').textContent=t;$('say').classList.add('on');sayT=s}
 function gain(n){S.coins+=n;S.nitro=Math.min(1,S.nitro+n*(.018+.006*lvl('turbo')));sfx.coin()}
-function climb(){if(S.duel||S.boss||S.wait>0)return;S.rank=Math.max(1,S.rank-1);if(S.rank===1){S.wait=2.5;say(tr('first'),2.6);sfx.power()}}
+function climb(){if(S.duel||S.boss||S.wait>0||S.won)return;S.rank=Math.max(1,S.rank-1);if(S.rank===1){S.wait=2.5;say(tr('first'),2.6);sfx.power()}}
+const boss1=()=>BOSS[track]||BOSS.coast;
 function bossIn(){
   for(const e of ents)if(!e.dead&&(e.k==='rival'||e.k==='truck'||e.k==='rock')&&e.z<-60)drop(e);
-  const e=spawn('heli',0,-120,{hp:45+25*S.stage,gun:2});e.max=e.hp;e.m.add(rotor);rotor.position.set(0,2.03,1.38);rotor.scale.setScalar(1.25);S.boss=e}
+  const B=STAMP[boss1().id]?boss1():BOSS.coast,e=spawn('heli',0,-120,{boss:B.id,hp:Math.round((45+25*S.stage)*B.hp*(race?.mates?.8:1)),gun:1.6,w:B.w,l:B.l,B,age:0,turn:0});e.max=e.hp;S.boss=e;$('bossName').textContent=tr(B.name);
+  if(B.id==='heli'){e.m.add(rotor);rotor.position.set(0,2.03,1.38);rotor.scale.setScalar(1.25)}else{tone(70,38,1.5,.4,'sawtooth');hiss(1.4,.4,300);shake=Math.max(shake,.7)}}
+/* Strips on the road that say what is coming: they fill up, and then it is there. */
+const markG=new T.PlaneGeometry(1,1,1,30).rotateX(-q),markM=beam('#ff3a22',{opacity:.42,side:T.DoubleSide}),markPool=pool(()=>{const m=new T.Mesh(markG,markM);m.frustumCulled=false;scene.add(m);return m}),marks=[];
+const rayG=new T.BoxGeometry(1,.9,1,1,1,30),rayM=beam('#fff',{opacity:.9}),rayPool=pool(()=>{const m=new T.Mesh(rayG,rayM);m.frustumCulled=false;scene.add(m);return m});
+function mark(x,w,then,ray){const m=markPool.get();marks.push({m,x,w,t:0,then,ray});m.scale.set(.01,1,.01)}
+function unmark(o){markPool.put(o.m);if(o.r)rayPool.put(o.r)}
+function noMarks(){for(const o of marks)unmark(o);marks.length=0}
+function drawMarks(dt,playing){
+  for(let i=marks.length-1;i>=0;i--){const o=marks[i],b=S.boss;if(!b){noMarks();return}o.t+=dt;const long=Math.max(6,-b.z-2),k=clamp(o.t/.95,0,1);
+    o.m.visible=!o.r;o.m.scale.set(o.w*2*(.25+.75*k),1,long);o.m.position.set(o.x,.09+(atSea()?.55:0),-long/2+2);
+    if(o.t>.95&&!o.done){o.done=true;o.then?.();if(o.ray){o.r=rayPool.get();rayM.color.set(b.B.col);sfx.blast(.35);tone(1400,180,.5,.16,'sawtooth');shake=Math.max(shake,.35)}}
+    if(o.r){const s=Math.sin(time*70)*.12;o.r.position.set(o.x,.75,-long/2+2);o.r.scale.set(o.w*(1.5+s),1+s,long);if(Math.random()<dt*50)puff(o.x+rnd(-1,1),.4,rnd(-long,0),2,[b.B.col,'#fff'],6,.5);if(playing&&!o.hit&&Math.abs(S.x-o.x)<o.w+.6&&S.h<1.7){o.hit=true;wound(1)}}
+    if(o.t>(o.ray?1.5:1)){unmark(o);marks.splice(i,1)}}}
+/* one rocket from the boss at a point on the road; the ring shows where */
+function lob(e,x,up=0){const air=flying1(),y=e.m.position.y+e.B.tall*(e.B.id==='heli'?0:.55),ring=ringPool.get(),h=clamp(S.h+up,0,TOP);x=clamp(x,-5.6,5.6);spawn('missile',e.x,e.z+3,{y,y0:y,low:air?h+.9:.9,aim:x,ring,z0:e.z+3});ring.position.set(x,air?h+.6:.06,0);ring.rotation.x=air?Math.PI/2:0;tone(300,900,.25,.06)}
+/* What a boss can do. Each returns how long it rests afterwards. */
+const ATTACK={
+  aim(e){lob(e,S.x+rnd(-1.5,1.5));return 1.5},
+  fan(e){const x=clamp(S.x,-2.4,2.4);for(const k of[-1,0,1])lob(e,x+k*3.2,flying1()?k*1.8:0);return 2.1},
+  mines(e){const free=Math.random()*5|0;LANES.forEach((x,i)=>{if(i!==free&&i!==(free+2)%5)mark(x,.6,()=>spawn('mine',x,e.z+4,flying1()?{up:clamp(S.h+rnd(-1.4,1.4),0,TOP)}:undefined))});sfx.land();return 2.6},
+  wall(e){const gap=Math.random()*4|0;LANES.forEach((x,i)=>{if(i!==gap&&i!==gap+1)mark(x,1.25,()=>{spawn('rock',x,e.z+5);grit(x,e.z+5,3,2)})});sfx.crunch(.6);return 3},
+  charge(e){const x=clamp(S.x,-3.2,3.2);e.rush={x,t:0};mark(x,e.w*.85);tone(90,240,.9,.3,'sawtooth');return 1.6},
+  beam(e){const x=clamp(S.x,-5,5);mark(x,1.15,null,true);mark(x>0?x-rnd(3.8,5):x+rnd(3.8,5),1.15,null,true);if(e.hp<e.max*.4)mark(x>0?-5.6:5.6,.8,null,true);tone(220,1500,.95,.12,'sine');return 2.6},
+  rain(){meteors();meteors();return 2.6}};
+function bossStep(e,dt,playing){
+  const B=e.B,mad=e.hp<e.max*.4,air=flying1(),heli=B.id==='heli',m=e.m;e.age+=dt;
+  if(e.rush){const r=e.rush;r.t+=dt;e.x=damp(e.x,r.x,5,dt);
+    if(r.back){e.z-=34*dt;if(e.z<=B.z){e.z=B.z;e.rush=null}}else if(r.t>1){e.z+=56*dt;if(e.z>2-B.r)r.back=true;if(Math.random()<dt*60)grit(e.x+rnd(-B.w,B.w),e.z+2,3,2)}
+    if(playing&&!r.hit&&r.t>1&&e.z>-B.r-1.5&&Math.abs(S.x-e.x)<e.w*.8+.85&&S.h<3.4){r.hit=true;if(wound(1))sfx.crunch(1)}}
+  else{e.z=damp(e.z,B.z,1.4,dt);e.x=heli?Math.sin(e.t*(.7+S.stage*.06))*5:damp(e.x,Math.sin(e.age*(B.pace+S.stage*.05))*B.sway,3,dt)}
+  const in1=Math.max(0,1-e.age/1.8)**2*B.from,bob=heli?Math.sin(e.t*2)*.35:B.y>1||air?Math.sin(e.age*1.6)*.4:atSea()?Math.sin(e.age*2.2)*.45:Math.abs(Math.sin(e.age*7))*.09;
+  e.y=B.y+in1+bob;if(air){e.tall=damp(e.tall??3,S.h+Math.sin(e.t*.9)*2.2,.9,dt);e.y=4.6+e.tall}
+  if(heli){m.rotation.set(.12,0,-Math.cos(e.t*.7)*.22);rotor.rotation.y+=dt*24}
+  else{const v=(e.x-(e.px??e.x))/Math.max(dt,.001);e.px=e.x;e.lean=damp(e.lean||0,clamp(v*.03,-.22,.22),4,dt);m.rotation.set(e.rush&&!e.rush.back&&e.rush.t>1?.12:B.id==='shark'?-.2+Math.sin(e.age*2.2+1)*.1:Math.sin(e.age*1.3)*.03,Math.atan2(S.x-e.x,-e.z)*.8,B.y>1||air||atSea()?-e.lean:0);
+    if(!air&&B.y<1&&Math.random()<dt*22)grit(e.x+rnd(-B.w,B.w),e.z+rnd(-2,3),1,atSea()?2:1.2)}
+  m.position.set(e.x,air&&!heli?e.tall+.5-B.tall*.5+in1+bob:e.y,e.z);m.scale.setScalar((1+e.pop*(heli?.07:.022))*(heli?B.k:1));
+  if(mad&&Math.random()<dt*24)puff(e.x+rnd(-B.w,B.w)*.7,m.position.y+B.tall*rnd(.3,.9),e.z+1,1,SMOKE,2,1.4);
+  if(playing&&S.down<=0&&!e.rush&&e.age>1.6&&e.z>B.z-16&&(e.gun-=dt)<0)e.gun=ATTACK[B.acts[e.turn++%B.acts.length]](e)*(mad?.72:1)*Math.max(.6,1.06-S.stage*.07)}
 /* everything that can be seen on the road right now, for the replay */
 let uid=0;const idOf=o=>o.uid??=++uid;
 function shot(){const items=[],put=(o,g,m,more)=>items.push([idOf(o),g,m.position.x,m.position.y,m.position.z,m.rotation.x,m.rotation.y,m.rotation.z,m.scale.x,more]);
-  for(const e of ents)if(!e.dead&&e.z>-190)items.push([idOf(e),e.g,e.x,e.m.position.y,e.z,e.m.rotation.x,e.m.rotation.y,e.m.rotation.z,1]);
+  for(const e of ents)if(!e.dead&&e.z>-190)items.push([idOf(e),e.g,e.x,e.m.position.y,e.z,e.m.rotation.x,e.m.rotation.y,e.m.rotation.z,e.B?e.m.scale.x:1]);
   for(const b of shots)put(b,'shot',b.m);for(const f of flying)put(f,'missile',f.m);for(const l of laid.values())if(l.m.visible)put(l,'mine',l.m);
   for(const c of cars.values())if(c.G.visible)put(c,'friend',c.G,{m:c.who,h:c.mat.userData.hurt.value.x});
   return{items,v:S.speed,s:S.s,dist:S.dist,curve:S.curve,x:S.x,y:me.position.y,yaw:me.rotation.y,rx:me.rotation.x,rz:me.rotation.z,vx:S.vx,see:S.down<=0,boost:S.boost,h:1-S.hp/S.max}}
@@ -834,10 +891,11 @@ const veh2=(a,b)=>atSea()?a:b;
 function smash(e,fire=true){const big=e.k==='truck',near=clamp(1+e.z/70,.15,1);crash.toss(flying1()?veh(big?'stealth':e.g[1]==='w'?'warbird':'jet'):big?veh2(veh('speedboat'),rough()?veh('monster'):'truckCar'):veh2(veh('jetski'),rough()?veh('buggy'):'coupe'),{col:big?e.g==='mt0'?'#8d2018':e.g==='bm0'?'#5b1f2a':'#fff':(atSea()?SKIS:RED)[+e.g.at(-1)]||'#fff'},e.x,e.z,fire?S.speed*rnd(.95,1.1):S.speed*1.15,{y:alt()&&high(e),fire,k:big?1.45:1,ry:e.m.rotation.y,vx:fire?undefined:(Math.sign(e.x-S.x)||1)*rnd(4,8)});shake=Math.max(shake,(big?1:.75)*near);if(fire&&!S.duel&&e.z>-75)S.bullet=big?.5:.28}
 function kill(e){
   if(mode==='play'){if(e.k==='heli')keep(50,e);else if(e.k==='rival'||e.k==='truck'){keep((e.k==='truck'?20:10)+(e.z<-4&&e.z>-70?3:0),e)}}
-  if(e.k==='rival'||e.k==='truck')smash(e);else{blast(e,e.k==='heli'?90:26);if(e.k==='heli'){S.bullet=.8;crash.parts(e.x,e.y,e.z,S.speed,1.3,'#39424a',2);for(let i=1;i<5;i++)setTimeout(()=>crash.bang(e.x+rnd(-3,3),rnd(1.5,5),e.z+rnd(-3,3),.8,false),i*170)}}
+  if(e.k==='rival'||e.k==='truck')smash(e);else{const y=e.k==='heli'?e.m.position.y+e.B.tall*.4:e.y;blast({x:e.x,y,z:e.z},e.k==='heli'?90:26);if(e.k==='heli'){const w=e.B.w;S.bullet=.8;for(let i=0;i<3;i++)crash.parts(e.x+(i-1)*w*.6,y,e.z,S.speed,1.3,e.B.wreck,2);for(let i=1;i<8;i++)setTimeout(()=>{if(mode==='play')crash.bang(e.x+rnd(-w,w)*1.2,y+rnd(-2,2.5),e.z+rnd(-3,3),1,false)},i*150)}}
   drop(e);S.kills++;
   if(e.k==='rival'){gain(3);climb()}else if(e.k==='truck'){gain(10);climb()}
-  else if(e.k==='heli'){S.boss=null;S.stage++;S.rank=12;gain(40);S.hp=Math.min(S.max,S.hp+1);S.next=S.dist+30;shake=1;say(tr('bonus',{n:S.stage}),2.4);sfx.power();
+  else if(e.k==='heli'&&race?.mates){S.boss=null;noMarks();S.won=2.6;S.next=1e9;S.shield=9;gain(40);shake=1;say(tr('shard',{n:race.story+1}),2.4);sfx.power();for(const m of ents)if(!m.dead&&isFoe(m))drop(m)}
+  else if(e.k==='heli'){S.boss=null;noMarks();S.stage++;S.rank=12;gain(40);S.hp=Math.min(S.max,S.hp+1);S.next=S.dist+30;shake=1;say(tr('bonus',{n:S.stage}),2.4);sfx.power();
     for(const m of ents)if(!m.dead&&m.k==='missile')drop(m)}
 }
 function hurt(e){
@@ -847,13 +905,15 @@ function hurt(e){
 /* Takes n lives; by: the friend who did it. Says whether it did any harm. */
 function wound(n,by){
   if(S.safe>0||S.shield>0||mode!=='play')return false;if(by)S.by={id:by,t:F.now()};
-  S.hp-=n;S.safe=1.6;S.speed*=.55;shake=.9;sfx.hit();kickCar(S.j,.7);crash.parts(S.x,.6+alt(),-1,S.speed,.45,PAINTS[save.paint]||PAINTS[0],0);$('flash').style.opacity=.5;navigator.vibrate?.(80);
+  S.hits+=n;S.hp-=n;S.safe=1.6;S.speed*=.55;shake=.9;sfx.hit();kickCar(S.j,.7);crash.parts(S.x,.6+alt(),-1,S.speed,.45,PAINTS[save.paint]||PAINTS[0],0);$('flash').style.opacity=.5;navigator.vibrate?.(80);
   if(S.hp<=0){if(S.duel){F.send({t:'wreck',race:S.duel.race,by:S.by&&F.now()-S.by.t<7000?S.by.id:''});S.by=null;blowUp(2);S.hp=S.max;S.safe=4.6;say(tr('wreck'),1.6)}else{S.hp=0;S.dead=true;S.gone=true;blowUp(2.1);S.bullet=.55}}
   else if(by)say(tr('hitBy',{name:nameFor(by)}),1);
   return true
 }
 /* our own car flies apart; for that long nobody drives */
 function blowUp(t){keep(1,{x:S.x,y:alt(),z:0});S.down=t;S.boost=false;drag.on=false;S.vx=S.shove=0;crash.toss(veh(mount()),lookFor(save),S.x,0,S.speed*1.1+6,{y:alt(),ry:me.rotation.y});S.j=jolt();shake=1.15;navigator.vibrate?.([120,40,200])}
+/* on a phone the gun also fires with no finger on the glass, as soon as there is something to hit */
+const inSight=()=>!!S.boss||ents.some(e=>!e.dead&&(e.k==='rival'||e.k==='truck'||e.k==='mine')&&e.z<-3&&e.z>-120&&Math.abs(e.x-S.x)<e.w+1.4)||armed()&&[...cars.values()].some(c=>!c.end&&c.z<-3&&c.z>-120&&Math.abs(c.x-S.x)<2.4);
 function shoot(){
   const n=S.triple>0?[-1,0,1]:[0],air=flying1();S.side=-(S.side||1);const foe=air&&ents.filter(e=>!e.dead&&['rival','truck','mine','heli'].includes(e.k)&&e.z<-6&&e.z>-100&&Math.abs(e.x-S.x)<3.2&&Math.abs(high(e)-S.h)<3).sort((a,b)=>b.z-a.z)[0];for(const a of n){const m=shotPool.get();const b={m,x:S.x+a*.3+(air?S.side*.9:0),y:air?S.h+.5:1.5,z:-2,vx:a*7+S.vx*.12};if(foe){const t=Math.max(.05,(-2-foe.z)/130);b.vx=clamp((foe.x-b.x)/t,-14,14)+a*7;b.vy=clamp((high(foe)+.5-b.y)/t,-14,14)}m.position.set(b.x,b.y,b.z);m.rotation.y=-a*.06;shots.push(b)}
   sfx.shot();gunM.position.z=gunAt(veh(mount()))+.12;bit(1,S.x+(air?S.side*.9:0),air?S.h+.5:1.35,-1.5,1,.3,'#fff');{const b=bits[(di+DN-1)%DN];b.t=b.m=.05}S.fire=.2-.025*lvl('gun')}
@@ -944,9 +1004,9 @@ function step(real){
     if(S.hold)S.speed=top=0;if(S.down>0)top=0;
     S.speed=damp(S.speed,top,S.brake?track==='ice'?1.2:2.1:!air&&S.h>.2?.3:S.boost||S.speed>top?3:1.3,dt);fly(dt);
     S.dist+=S.speed*dt;if(!S.duel)S.path.step(dt,S.dist,S.x,alt());S.safe-=dt;S.shield-=dt;S.triple-=dt;S.fire-=real;
-    if((keys.Space||drag.on)&&S.fire<=0&&!S.hold&&S.jam<=0&&S.down<=0)shoot();
+    if(S.fire<=0&&(keys.Space||drag.on||COARSE&&inSight())&&!S.hold&&S.jam<=0&&S.down<=0)shoot();
     if(S.duel){S.stage=1+Math.min(4,S.dist/700|0);if(S.duel.until?F.now()>=S.duel.until:S.dist>=S.duel.goal){if(!S.duel.until)S.dist=S.duel.goal;duelEnd(true);return}}
-    if(S.wait>0){S.wait-=dt;if(S.wait<=0)bossIn()}else if(S.dist>S.next&&!S.hold)wave();
+    if(S.won>0&&(S.won-=real)<=0){finish();return}if(S.wait>0){S.wait-=dt;if(S.wait<=0)bossIn()}else if(S.dist>S.next&&!S.hold)wave();
   }else if(mode==='menu'){S.speed=city?9:22;S.x=damp(S.x,0,3,dt);S.vx=S.vh=0;S.h=flying1()?1.6+Math.sin(time*.8)*.25:0}
   else S.speed=damp(S.speed,0,1.4,dt);
 
@@ -961,17 +1021,16 @@ function step(real){
     if(!gone&&!b.ghost&&!b.aim&&armed())for(const c of cars.values()){if(c.end||c.z>-1||Math.abs(c.x-b.x)>(b.ball?2.4:air?2:1.25)||air&&Math.abs((c.h||0)+.5-b.y)>(b.ball?2.6:1.7)||b.hit?.has(c.id)||c.z+2.2<b.z||c.z-2.2>z0)continue;
       gone=!b.ball;puff(b.x,b.y,c.z+2,4,['#fff7b0','#ffcf3f'],5,.6);sfx.tick();if(b.ball){b.hit.add(c.id);attack('plasma',[c.id]);continue}if(b.shell)attack('shell',[c.id]);else if(!b.hurt&&++c.hits>=8){c.hits=0;attack('gun',[c.id])}break}
     if(!gone&&!b.ghost)for(const e of ents){if(e.dead||!(e.k==='rival'||e.k==='truck'||e.k==='rock'||e.k==='mine'||e.k==='heli'))continue;
-      if(Math.abs(e.x-b.x)<e.w+(b.ball?1.5:.2)&&(!air||Math.abs(high(e)+.5-b.y)<(e.k==='heli'?2.8:e.k==='truck'?2:b.ball?2.8:1.4))&&!b.hit?.has(e)&&e.z+e.l>b.z&&e.z-e.l<z0){if(b.ball){b.hit.add(e);puff(e.x,air?e.y:1.2,e.z,14,['#7ff3ff','#fff'],9,.9);if(e.k!=='rock')burn(e,b.hurt);continue}gone=true;puff(b.x,air?b.y:e.k==='heli'?4:1.2,e.z+e.l,4,['#fff7b0','#ffcf3f'],5,.6);
+      if(Math.abs(e.x-b.x)<e.w+(b.ball?1.5:.2)&&(!air||Math.abs(high(e)+.5-b.y)<(e.k==='heli'?e.B.tall*.5+.4:e.k==='truck'?2:b.ball?2.8:1.4))&&!b.hit?.has(e)&&e.z+e.l>b.z&&e.z-e.l<z0){if(b.ball){b.hit.add(e);puff(e.x,air?e.y:1.2,e.z,14,['#7ff3ff','#fff'],9,.9);if(e.k!=='rock')burn(e,b.hurt);continue}gone=true;puff(b.x,air?b.y:e.k==='heli'?e.m.position.y+e.B.tall*.45:1.2,e.z+e.l,4,['#fff7b0','#ffcf3f'],5,.6);
         if(e.k!=='rock'){e.hp-=b.hurt||1+.35*lvl('gun');e.pop=1;sfx.tick();if(e.hp<=0)kill(e)}break}}
-    if(gone){unshot(b.m);shots.splice(i,1)}else b.m.position.set(b.x,S.boss&&!air?1.5+clamp((-b.z-8)/40,0,1)*2.6:b.y,b.z)}
+    if(gone){unshot(b.m);shots.splice(i,1)}else b.m.position.set(b.x,S.boss&&!air?1.5+clamp((-b.z-8)/40,0,1)*(S.boss.m.position.y+S.boss.B.tall*.45-1.5):b.y,b.z)}
 
-  const pull=2+lvl('magnet')*1.9;
+  if(marks.length)drawMarks(dt,playing);const pull=2+lvl('magnet')*1.9;
   for(const e of ents.slice()){if(e.dead)continue;e.t+=dt;e.pop=Math.max(0,(e.pop||0)-dt*7);
     if(e.k==='heli'){
-      e.z=damp(e.z,-44,1.4,dt);e.x=Math.sin(e.t*(.7+S.stage*.06))*5;e.y=4.6+Math.sin(e.t*2)*.35;if(flying1()){e.tall=damp(e.tall??3,S.h+Math.sin(e.t*.9)*2.2,.9,dt);e.y=4.6+e.tall}e.m.rotation.set(.12,0,-Math.cos(e.t*.7)*.22);rotor.rotation.y+=dt*24;
-      if(playing&&(e.gun-=dt)<0&&e.z>-60){e.gun=Math.max(.65,1.7-S.stage*.18);const x=clamp(S.x+rnd(-1.5,1.5),-5.6,5.6),ring=ringPool.get(),air=flying1();spawn('missile',e.x,e.z+3,{y:air?e.y:4,y0:air?e.y:4,low:air?S.h+.9:.9,aim:x,ring});ring.position.set(x,air?S.h+.6:.06,0);ring.rotation.x=air?Math.PI/2:0;tone(300,900,.25,.06)}
+      bossStep(e,dt,playing);continue
     }else if(e.k==='missile'){
-      const all=44,low=e.low??.9,y0=e.y0??4;e.z+=(34+S.stage*3)*dt;const p=e.hot?clamp((e.z+74)/74,0,1):clamp((e.z+41)/(all-9),0,1);e.x=e.x+(e.aim-e.x)*Math.min(1,p*p*dt*14+(p>=1?1:0));e.y=e.hot?.6+22*(1-p)**1.15:y0-(y0-low)*p;e.m.rotation.z+=dt*8;if(e.hot){e.x=e.aim+(e.x0-e.aim)*(1-p);if(e.z>1.5&&!e.dead){crash.bang(e.x,.4,e.z,.6);shake=Math.max(shake,.35);drop(e);continue}if(Math.random()<dt*60){puff(e.x+rnd(-.4,.4),e.y+.6,e.z-1.5,1,SMOKE,1.4,1.3);bit(1,e.x,e.y+.3,e.z-.8,1.6,.9,'#fff')}}e.ring.scale.setScalar(1.15+Math.sin(time*18)*.12);
+      const low=e.low??.9,y0=e.y0??4;e.z+=(e.z0?-e.z0/(1.25-S.stage*.06>.8?1.25-S.stage*.06:.8):34+S.stage*3)*dt;const p=e.hot?clamp((e.z+74)/74,0,1):clamp((e.z-(e.z0??-41))/(-(e.z0??-41)-6),0,1);e.x=e.x+(e.aim-e.x)*Math.min(1,p*p*dt*14+(p>=1?1:0));e.y=e.hot?.6+22*(1-p)**1.15:y0-(y0-low)*p;e.m.rotation.z+=dt*8;if(e.hot){e.x=e.aim+(e.x0-e.aim)*(1-p);if(e.z>1.5&&!e.dead){crash.bang(e.x,.4,e.z,.6);shake=Math.max(shake,.35);drop(e);continue}if(Math.random()<dt*60){puff(e.x+rnd(-.4,.4),e.y+.6,e.z-1.5,1,SMOKE,1.4,1.3);bit(1,e.x,e.y+.3,e.z-.8,1.6,.9,'#fff')}}e.ring.scale.setScalar(1.15+Math.sin(time*18)*.12);
       if(Math.random()<dt*40)puff(e.x,e.y,e.z-1,1,SMOKE,1.2,.7);
     }else{
       e.z+=(S.speed-(e.v?(26+S.stage*2)*e.v*1.4:0))*dt;if(e.up!==undefined){if(e.k==='rival'&&playing&&e.z<-8&&e.z>-110)e.up=damp(e.up,clamp(S.h,.2,TOP),.3,dt);e.y=(KIND[e.k].y||0)+e.up+(e.k==='rock'?.2+Math.sin(e.t)*.25:e.k==='rival'||e.k==='truck'?Math.sin(e.t*1.3)*.2:0);if(e.k==='rival'){e.m.rotation.z=Math.sin(e.t*.9)*.16+(e.weave?-Math.cos(e.t*1.7)*.5:0)}if(e.m.spin)e.m.spin.rotation.z+=dt*30;if(e.k==='ramp')e.m.rotation.z+=dt*1.2}
@@ -1096,14 +1155,14 @@ function shop(){
   put('bank',save.coins);put('purse',save.coins);picks();$('bSound').classList.toggle('off',save.mute);
   $('shop').innerHTML=UPS.map(u=>{const l=save.up[u.id],c=COST[l];return`<button id="up-${u.id}" aria-label="${tr(u.id)}. ${tr(u.id+'T')}" ${c&&save.coins>=c?'':'disabled'}><i class="pic" style="background-image:url(assets/ui/${u.id}.webp)"></i><b>${tr(u.id)}</b><small>${tr(u.id+'T')}</small><span class="pips">${COST.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span><span class="cost">${c?`<i class="disc"></i>${c}`:tr('max')}</span></button>`}).join('')}
 function show(m){mode=m;$('menu').hidden=m!=='menu';$('hud').hidden=m!=='play'&&m!=='pause';$('pause').hidden=m!=='pause';$('over').hidden=m!=='over';$('bReplay').hidden=$('bReplay2').hidden=!(m==='over'&&tape.best);for(const k in keys)keys[k]=false;drag.on=turboBtn=brakeBtn=false}
-function play(what=null){race=what;boast=null;count('race_start');if(race)count(race.day?'daily_start':'dare_start');audio();if(WEB)lead.token=api({action:'start',daily:race?.day}).then(d=>d.token,()=>null);clear();tape.reset();S=fresh();hudOld={};show('play');document.activeElement?.blur();say(tr('go'),1.4);hud();
+function play(what=null){race=what;boast=null;count('race_start');if(race)count(race.mates?'story_start':race.day?'daily_start':'dare_start');audio();grow(boss1().id);if(WEB&&!race?.mates)lead.token=api({action:'start',daily:race?.day}).then(d=>d.token,()=>null);clear();tape.reset();S=fresh();hudOld={};show('play');document.activeElement?.blur();say(tr('go'),1.4);hud();
   coins(0,6,-45);spawn('rival',2.6,-85);coins(-2.6,6,-90);spawn('rival',-2.6,-125);spawn('rock',5.2,-150);spawn('ramp',0,-178);arc(0,-178)}
 function garage(){race=null;clear();dice=Math.random;$('stand').hidden=true;$('stakeLine').textContent='';S=fresh();show('menu');shop();$('bPlay').focus({preventScroll:true});if(home!==undefined){const h=home;home=undefined;if(!F.in)travel(h)}}
 function finish(quit){
   tape.end();  if(S.duel){duelEnd(false);return}
   if(!quit)S.gone=true;
-  S.boost=false;const d=Math.round(S.dist),rec=!race?.day&&d>save.best,was=driver();save.coins+=S.coins;save.xp+=Math.round(d/10)+S.kills*10;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();count('race_finish');if(WEB){if(d>0){boast={dist:d,seed:S.seed,place:save.place,path:S.path.text(),car:mount(),paint:save.paint,weapon:save.weapon,up:UPS.map(u=>lvl(u.id)),sk:skill1(),receipt:'',code:''};webFinish({dist:d,kills:S.kills,stage:S.stage},boast)}}else if(save.nick)submit();
-  {const b=save.day;if(race?.day&&d>0){const next=b.day!==race.day;save.day={day:race.day,best:next?d:Math.max(b.best,d),streak:next?new Date(race.day)-new Date(b.day)===864e5?b.streak+1:1:b.streak,claim:next?null:b.claim};store()}}$('endTitle').textContent=race?.ghost?d>race.ghost.dist?tr('dareWon',{name:race.name}):tr('dareLost',{name:race.name,d:far(race.ghost.dist-d)}):tr(rec?'record':'over');$('endTitle').classList.toggle('long',!!race?.ghost);drawEnd();$('rDist').textContent=num(d);$('rKill').textContent=S.kills;$('rCoin').textContent=S.coins;$('rBest').textContent=tr('best',{d:far(race?.day?save.day.best:save.best),c:num(save.coins)});$('rLevel').textContent=driver()>was?tr('levelUp',{n:driver()}):tr('level',{n:driver()});
+  S.boost=false;const d=Math.round(S.dist),rec=!race?.day&&!race?.mates&&d>save.best,was=driver();save.coins+=S.coins;save.xp+=Math.round(d/10)+S.kills*10;if(rec){save.best=d;save.run={kills:S.kills,stage:S.stage}}store();count('race_finish');if(race?.mates){race.won=!!S.won;if(race.won){const i=race.story,n=starsFor(S.hits),first=save.story[i]===undefined;race.stars=n;if(first){save.coins+=60;save.story[i]=n}else save.story[i]=Math.max(save.story[i],n);store();count('story_'+(i+1))}}else if(WEB){if(d>0){boast={dist:d,seed:S.seed,place:save.place,path:S.path.text(),car:mount(),paint:save.paint,weapon:save.weapon,up:UPS.map(u=>lvl(u.id)),sk:skill1(),receipt:'',code:''};webFinish({dist:d,kills:S.kills,stage:S.stage},boast)}}else if(save.nick)submit();
+  {const b=save.day;if(race?.day&&d>0){const next=b.day!==race.day;save.day={day:race.day,best:next?d:Math.max(b.best,d),streak:next?new Date(race.day)-new Date(b.day)===864e5?b.streak+1:1:b.streak,claim:next?null:b.claim};store()}}$('endTitle').textContent=race?.mates?tr(race.won?'shard':'shardLost',{n:race.story+1}):race?.ghost?d>race.ghost.dist?tr('dareWon',{name:race.name}):tr('dareLost',{name:race.name,d:far(race.ghost.dist-d)}):tr(rec?'record':'over');$('endTitle').classList.toggle('long',!!race?.ghost||!!race?.mates);$('bAgain').textContent=tr(race?.won?race.story===6?'taleEnd':'nextChapter':'again');drawEnd();$('rDist').textContent=num(d);$('rKill').textContent=S.kills;$('rCoin').textContent=S.coins;$('rBest').textContent=race?.mates?'':tr('best',{d:far(race?.day?save.day.best:save.best),c:num(save.coins)});$('rLevel').textContent=driver()>was?tr('levelUp',{n:driver()}):tr('level',{n:driver()});
   show('over');$('bAgain').focus({preventScroll:true})}
 
 /* ---------- the daily challenge: one road and one table for everybody, until midnight UTC ---------- */
@@ -1113,7 +1172,7 @@ const left1=()=>{const m=Math.max(1,Math.ceil((today.info.ends-Date.now())/6e4))
 async function loadDay(){
   try{const r=await fetch('/api/scores?daily=1',{signal:AbortSignal.timeout(12000)}),d=await r.json();if(!r.ok)throw 0;const ends=Date.now()+d.left;today.info={day:d.day,track:d.track,seed:d.seed,ends,last:d.last};today.rows=cleanRows(d.rows);today.ready=true;today.problem=''}
   catch{if(!today.ready)today.problem='lost'}drawDay();drawBoard();drawEnd()}
-function drawDay(){const b=$('bDaily');b.hidden=!WEB||F.in||!today.info;if(!today.info)return;const streak=save.day.streak>1&&Date.now()-new Date(save.day.day)<1728e5?' · '+tr('streak',{n:save.day.streak}):'';b.lastChild.textContent=dayName()+' · '+tr('resets',{t:left1()})+streak}
+function drawDay(){$('bStory').hidden=F.in;$('storyLine').textContent=save.story.length>=STORY.length?tr('taleEnd'):save.story.length?tr('chapter',{n:save.story.length+1}):tr('storyT');const b=$('bDaily');b.hidden=!WEB||F.in||!today.info;if(!today.info)return;const streak=save.day.streak>1&&Date.now()-new Date(save.day.day)<1728e5?' · '+tr('streak',{n:save.day.streak}):'';b.lastChild.textContent=dayName()+' · '+tr('resets',{t:left1()})+streak}
 setInterval(()=>{if(mode!=='play'&&!document.hidden&&today.info)dayOpen()?drawDay():loadDay()},30e3);
 async function playDaily(){
   audio();if(!dayOpen())await loadDay();if(!dayOpen()){openBoard('day');return}
@@ -1128,7 +1187,17 @@ function sendBoast(){ // the link is ready at once, so that the phone lets us op
 $('bBeat').onclick=()=>{if(!boast?.receipt)return;sendBoast();window.open('https://wa.me/?text='+encodeURIComponent(tr('dareText',{d:far(boast.dist),place:nameOf(boast.place)})+' '+beatLink()),'_blank','noopener')};
 $('bBeatCopy').onclick=async()=>{if(!boast?.receipt)return;sendBoast();const u=beatLink();try{await navigator.clipboard.writeText(u);$('rDare').textContent=tr('copied')}catch{$('rDare').textContent=u}};
 /* the lines under the result: the place in the daily table, and the challenge buttons once the race is confirmed */
-function drawEnd(){$('dareRow').hidden=!WEB||!boast;$('bBeat').disabled=$('bBeatCopy').disabled=!boast?.receipt;const i=today.rows.findIndex(r=>r.id===lead.id);$('rDare').textContent=race?.day?i>=0&&save.nick?tr('dayYou',{n:i+1,all:today.rows.length}):save.nick?'':tr('dayName'):''}
+function drawEnd(){$('dareRow').hidden=!WEB||!boast;$('bBeat').disabled=$('bBeatCopy').disabled=!boast?.receipt;const i=today.rows.findIndex(r=>r.id===lead.id);$('rDare').textContent=race?.won?'★'.repeat(race.stars)+'☆'.repeat(3-race.stars):race?.day?i>=0&&save.nick?tr('dayYou',{n:i+1,all:today.rows.length}):save.nick?'':tr('dayName'):''}
+/* ---------- the story: seven chapters, a picture before each, and a boss at the end of each ---------- */
+let tale=0,page=0;const chapterAt=i=>TRACKS[STORY[i].at]||null,TALES='assets/ui/tale',pages=i=>i===0?[0,1]:[i+1];
+$('bStory').onclick=()=>openSheet('storySheet');
+function openTale(i){tale=i;page=0;openSheet('taleSheet')}
+$('bTale').onclick=()=>{if(page<pages(tale).length-1){page++;fill.taleSheet()}else if(tale>=STORY.length){garage();closeSheet()}else playStory(tale)};
+async function playStory(i){
+  audio();noDare();const t=chapterAt(i);
+  if(spot0(save.place)!==spot0(t)){const h=home===undefined?save.place:home,b=$('bTale');b.disabled=true;b.textContent=tr('building');if(mode==='over'){race=null;show('menu')}const ok=await travel(t);b.disabled=false;if(!ok){if(sheet==='taleSheet'){fill.taleSheet();$('taleNote').textContent=tr('mapFail')}return}home=h;if(sheet!=='taleSheet'){garage();return}}
+  {const b=$('bTale');b.disabled=true;b.textContent=tr('building');await grow(boss1().id);b.disabled=false}if(sheet!=='taleSheet'){if(home!==undefined)garage();return}
+  $('taleSheet').hidden=true;sheet='';document.body.classList.remove('showcar');play({story:i,mates:STORY[i].mates})}
 async function openDare(code){
   label('building');$('bPlay').disabled=true;let g=null;for(let i=0;i<4&&!g;i++){if(i)await new Promise(k=>setTimeout(k,1500));try{const r=await fetch('/api/ghost?code='+encodeURIComponent(code),{signal:AbortSignal.timeout(12000)});if(r.ok)g=await r.json();else if(r.status!==404)i=Math.max(i,2)}catch{}}
   $('bPlay').disabled=false;label('play');const place=g&&goodPlace(g.place);if(!g||!Array.isArray(g.up)||!await travel(place)){dareLost=true;drawDare();return false}
@@ -1196,7 +1265,7 @@ function openBoard(which='all'){tab=which;if(WEB&&!lead.sending)connect();back=d
 function closeBoard(){$('board').hidden=true;back?.focus?.({preventScroll:true})}
 $('bBoard').onclick=()=>openBoard();$('bBoard2').onclick=()=>openBoard(race?.day?'day':'all');$('tabAll').onclick=()=>{tab='all';drawBoard()};$('tabDay').onclick=()=>{tab='day';drawBoard()};$('bClose').onclick=closeBoard;
 $('nickForm').onsubmit=e=>{e.preventDefault();const n=cleanNick($('nick').value);$('nick').value=n;if(!n){$('nick').focus();return}save.nick=n;store();submit();$('bClose').focus()};
-$('bPlay').onclick=()=>play(dare);$('bAgain').onclick=()=>race?.day?playDaily():play(race);$('bGarage').onclick=garage;$('bPause').onclick=()=>pause();$('bResume').onclick=resume;$('bQuit').onclick=()=>finish(true);
+$('bPlay').onclick=()=>play(dare);$('bAgain').onclick=()=>race?.won?openTale(race.story+1):race?.day?playDaily():play(race);$('bGarage').onclick=garage;$('bPause').onclick=()=>pause();$('bResume').onclick=resume;$('bQuit').onclick=()=>finish(true);
 $('lang').onchange=()=>{window.Lang.set($('lang').value);label(playKey,playMore);hudOld={};shop();drawBoard();drawEnd();drawRoom();if(sheet)fill[sheet]()};
 $('bSound').onclick=()=>{save.mute=!save.mute;audio();if(master)master.gain.value=save.mute?0:.5;store();shop()};
 $('shop').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const id=b.id.slice(3),c=COST[save.up[id]];if(!c||save.coins<c)return;audio();save.coins-=c;save.up[id]++;store();sfx.power();if(!S.duel)S=fresh();shop();$('up-'+id).focus()};
@@ -1256,7 +1325,7 @@ function land1(t){track=t;tracks.show(t);worlds.show(t);coast.visible=!city&&!t;
 /* Goes to a street, or back to the coast when p is null. */
 async function travel(p){
   closeReplay();  const mine=++trip,play=$('bPlay');
-  if(!p||trackOf(p)){if(p){const t=trackOf(p);play.disabled=true;label('building');try{await Promise.all([t==='sea'?grow('jetski','speedboat'):t==='air'?grow('jet','stealth','warbird'):t==='space'?0:grow('buggy','monster'),WORLDS[t]&&worlds.load(t)]);if(t==='air'&&!SHAPE.jet)throw new Error('no jet')}catch(e){console.error(e);if(mine===trip){play.disabled=false;label('play');note('mapFail');if(!track&&!city)save.place=null;if(F.in)roomProblem='mapFail'}return false}if(mine!==trip)return false}leave();clear();land1(trackOf(p));save.place=track?{...TRACKS[track]}:null;store();S=fresh();play.disabled=false;label('play');shop();gl.compile(scene,cam);return true}
+  if(!p||trackOf(p)){if(p){const t=trackOf(p);play.disabled=true;label('building');try{await Promise.all([t==='sea'?grow('jetski','speedboat'):t==='air'?grow('jet','stealth','warbird'):t==='space'?0:grow('buggy','monster'),WORLDS[t]&&worlds.load(t)]);if(t==='air'&&!SHAPE.jet)throw new Error('no jet')}catch(e){console.error(e);if(mine===trip){play.disabled=false;label('play');note('mapFail');if(!track&&!city)save.place=null;if(F.in)roomProblem='mapFail'}return false}if(mine!==trip)return false}leave();clear();land1(trackOf(p));save.place=track?{...TRACKS[track]}:null;store();S=fresh();grow(boss1().id);play.disabled=false;label('play');shop();gl.compile(scene,cam);return true}
   play.disabled=true;label('building');let ok=false;
   try{
     const [K,r]=await Promise.all([cityParts(),fetch('/api/street?'+new URLSearchParams({lat:p.lat,lon:p.lon,name:p.street}),{signal:AbortSignal.timeout(28000)})]);
@@ -1280,7 +1349,7 @@ function micButton(){const b=$('bMic'),off=!voice.on||voice.muted;b.hidden=!F.in
 async function talk(){if(voice.on){voice.stop();return}const how=await voice.start();$('voiceNote').dataset.k=how==='off'?'noVoice':how==='silent'?'noMic':'';drawn='';drawRoom()}
 $('bVoice').onclick=talk;$('bMic').onclick=()=>{if(!voice.on)talk();else if(voice.deaf)say(tr('noMic'),2);else voice.mute();document.activeElement?.blur()};$('bMute').onclick=()=>voice.mute();
 const F=makeFriends({
-  onSig:m=>voice.sig(m),
+  onSig:m=>voice.sig(m),onSnd:m=>voice.snd(m),
   onLink(ok){roomProblem=ok?'':'reconnect';if(ok)voice.hello();drawRoom();micButton()},
   onNo(why){roomProblem={no_room:'noRace',room_full:'raceFull',alone:'alone',not_host:'notHost',idle:'raceIdle',busy:'raceBusy'}[why]||'raceLost';if(!F.in&&S.duel&&mode!=='over')duelEnd(false);if(!F.in){dropCars();voice.stop()}drawRoom();shop();micButton()},
   async onRoom(v){
@@ -1383,10 +1452,10 @@ function drawRoom(){
   $('roomOut').hidden=F.in;$('roomIn').hidden=!inside;$('bLeave').hidden=!F.in;
   if(!inside){$('roomTitle').textContent=tr('friends');drawn='';$('roomNote').textContent=roomProblem?tr(roomProblem):F.in?tr('connecting'):'';return}
   const host=v.host===F.id,m0=mine(),ko=TIMED.includes(v.played),order=standings(v.members,undefined,undefined,v.played),rest=v.members.filter(m=>!m.in),here=v.members.filter(m=>m.here).length,i=order.findIndex(m=>m.id===F.id),raced=v.race>0&&order.length>0,on=v.on;
-  const state=JSON.stringify([v.code,v.members.map(m=>[m.id,m.name,m.car,m.paint,m.here,m.busy,m.in,m.end,m.out,m.deal,m.kos,m.lost,m.pts,m.voice,voice.on,voice.muted,voice.starting,voice.lines.get(m.id)?.pc.connectionState,on&&Math.round(m.d/10)]),v.bet,v.betRev,v.stake,ownBet,v.mode,v.played,v.series,v.cup,v.tally,host,v.host,on,roomProblem,prize,window.Lang.code,spot0(v.place),moving,S.done]);if(state===drawn)return;drawn=state;
+  const state=JSON.stringify([v.code,v.members.map(m=>[m.id,m.name,m.car,m.paint,m.here,m.busy,m.in,m.end,m.out,m.deal,m.kos,m.lost,m.pts,m.voice,voice.on,voice.muted,voice.starting,voice.joined(m.id),on&&Math.round(m.d/10)]),v.bet,v.betRev,v.stake,ownBet,v.mode,v.played,v.series,v.cup,v.tally,host,v.host,on,roomProblem,prize,window.Lang.code,spot0(v.place),moving,S.done]);if(state===drawn)return;drawn=state;
   drawCup(v,on);drawTally({tally:(v.tally||[]).map(r=>({...r,me:r.name===m0?.name}))});$('roomTitle').textContent=raced&&m0?.end?tr('finished',{n:i+1}):tr('friends');$('code').textContent=v.code;
   const status=m=>!m.here&&!m.end?tr('away'):raced&&m.in?ko&&!m.out?score(m,v.played):m.end?clock(m.end):m.out?tr('dnf'):on?far(Math.round(m.d/10)*10):tr('dnf'):m.busy?tr('building'):tr([...CARS,...BOATS,...PLANES].some(c=>c.id===m.car)?m.car:'racer');
-  $('crew').replaceChildren(...[...order,...rest].map((m,k)=>{const b=el('b','',m.name);b.dir='auto';const wrap=el('span');wrap.style.cssText='display:flex;gap:7px;align-items:baseline';wrap.append(b);const more=[m.id===F.id&&tr('you'),m.id===v.host&&tr('host'),!on&&m.deal&&tr('inBet')].filter(Boolean).join(', ');if(more)wrap.append(el('small','',more));if(m.voice){const c=el('span','mic');c.dataset.v=m.id;c.innerHTML=micIcon(m.id===F.id&&voice.muted);c.title=tr('inVoice');if(m.id!==F.id&&voice.on&&voice.lines.get(m.id)?.pc.connectionState!=='connected')c.classList.add('wait');wrap.append(c)}const f=el('span','far',status(m));return row(m,raced&&m.in?k+1:'',[wrap,f])}));
+  $('crew').replaceChildren(...[...order,...rest].map((m,k)=>{const b=el('b','',m.name);b.dir='auto';const wrap=el('span');wrap.style.cssText='display:flex;gap:7px;align-items:baseline';wrap.append(b);const more=[m.id===F.id&&tr('you'),m.id===v.host&&tr('host'),!on&&m.deal&&tr('inBet')].filter(Boolean).join(', ');if(more)wrap.append(el('small','',more));if(m.voice){const c=el('span','mic');c.dataset.v=m.id;c.innerHTML=micIcon(m.id===F.id&&voice.muted);c.title=tr('inVoice');if(m.id!==F.id&&voice.on&&!voice.joined(m.id))c.classList.add('wait');wrap.append(c)}const f=el('span','far',status(m));return row(m,raced&&m.in?k+1:'',[wrap,f])}));
   $('bVoice').textContent=voice.starting?tr('connecting'):tr(voice.on?'voiceOff':'voiceOn');$('bVoice').disabled=voice.starting;$('bVoice').classList.toggle('on',voice.on);$('bMute').hidden=!voice.on||voice.deaf;$('bMute').textContent=tr(voice.muted?'micOn':'micOff');$('voiceNote').textContent=tr($('voiceNote').dataset.k||'voiceT');
   {const M=$('mode');if(M.dataset.l!==window.Lang.code){M.dataset.l=window.Lang.code;M.replaceChildren(...['fight','ko','race','sprint','coins','stunt','last'].map(k=>new Option(tr(k+'Mode'),k)))}M.value=v.mode;M.disabled=!host;{const Z=$('series');if(Z.dataset.l!==window.Lang.code){Z.dataset.l=window.Lang.code;Z.replaceChildren(new Option(tr('oneRace'),''),new Option(tr('threeRaces'),'1'))}Z.value=v.series?'1':'';Z.disabled=!host}$('modeBox').hidden=on;$('modeNote').textContent=tr(v.mode+'ModeT').replace(/[.。]$/,'')+(v.series?'. '+tr('seriesT'):'')}
   drawBet(v,on);{const p=payer(v);$('owes').hidden=!p;if(p)$('owes').textContent=tr('owes',{name:p.name,what:betText(v.stake)})}
@@ -1431,6 +1500,9 @@ const fill={
     else{const S0=(placeData.streets[land]||[]).filter(s=>!us||s[4]===st.value),C=us?placeData.cities.US[st.value]:placeData.cities[land],mk=(city,lat,lon,street='')=>({lat,lon,street,city,cc:land});
       out.push(el('h3','',tr('tracks')),...worldCards());if(S0.length)out.push(el('h3','',tr('streets')),...S0.map(s=>placeButton(mk(...s.slice(0,4)),s[0])));out.push(el('h3','',tr('cities')),...C.map(c=>placeButton(mk(...c),us?st.value:nm(land))))}
     box.replaceChildren(...out)},
+  storySheet(){const done=save.story.length;$('chapters').replaceChildren(...STORY.map((c,i)=>{const b=el('button','shot'+(i===done?' on':'')+(i>done?' no':''));b.style.backgroundImage=`url(assets/ui/tale${i+1}.webp)`;b.disabled=i>done;const n=save.story[i];b.append(el('small','',tr('chapter',{n:i+1})+(n?' · '+'★'.repeat(n)+'☆'.repeat(3-n):'')),el('b','',i>done?tr('chapterShut'):tr(BOSS[c.at].name)));b.onclick=()=>openTale(i);return b}));
+    if(done>=STORY.length){const b=el('button','shot');b.style.backgroundImage='url(assets/ui/tale8.webp)';b.append(el('b','',tr('taleEnd')));b.onclick=()=>openTale(STORY.length);$('chapters').append(b)}requestAnimationFrame(()=>$('chapters').querySelector('.on')?.scrollIntoView({block:'nearest'}))},
+  taleSheet(){const P=pages(tale),n=P[page],end=tale>=STORY.length;$('talePic').style.backgroundImage=`url(assets/ui/tale${n}.webp)`;$('taleTitle').textContent=end?tr('taleEnd'):n?tr(BOSS[STORY[tale].at].name):tr('story');$('taleNo').textContent=end||!n?'':tr('chapter',{n:tale+1})+' · '+nameOf(chapterAt(tale));{const line='tale'+n;$('taleText').textContent=tr(line)};$('taleNote').textContent='';$('bTale').disabled=false;$('bTale').textContent=tr(end?'garage':page<P.length-1?'onward':'play');if(!end)new Image().src=`assets/ui/tale${P[page+1]??n}.webp`},
   carSheet(kind){const l=driver(),c0=ride(),now=slot()[0],free=!S.duel||mode!=='play'&&!F.room?.on;kind??=now;const pic=(c,on)=>{const b=el('button','shot'+(on?' on':''));b.style.backgroundImage=`url(assets/ui/${c}.webp)`;b.setAttribute('aria-pressed',!!on);b.append(el('b','',tr(c)));return b};
     $('carName').textContent=tr(c0.id);put('purse',save.coins);$('kinds').hidden=!free;$('kinds').replaceChildren(...FLEETS.map(([k])=>{const b=el('button','',tr(k+'s'));b.setAttribute('aria-pressed',k===kind);b.onclick=()=>{fill.carSheet(k);$('cars').scrollLeft=0};return b}));$('kindNote').textContent=kind===now?'':tr(F.in?'kindAll':'kindT',{place:nameOf({car:null,boat:TRACKS.sea,plane:TRACKS.air}[kind])});
     const stat=(n,v)=>{const s=el('span','',tr(n)),i=el('i'),u=el('u');u.style.width=clamp(v,.08,1)*100+'%';i.append(u);s.append(i);return s};$('stats').replaceChildren(stat('speed',(c0.v-.82)*4),stat('handling',(c0.h-.5)/.95),stat('armor',(2+c0.hp)/4));
@@ -1476,7 +1548,7 @@ for(const a of Object.values(STAMP))for(const t of[a.mat.map,a.mat.normalMap,a.m
 function start(d){load(d?.save);const asked=linked();if(asked!==undefined)save.place=asked;dress();S=fresh();shop();connect();const bc=WEB&&!new URLSearchParams(location.search).get('room')&&new URLSearchParams(location.search).get('beat');if(bc)openDare(bc);else if(trackOf(save.place)||WEB&&save.place)travel(save.place);const code=new URLSearchParams(location.search).get('room');$('bFriends').hidden=!WEB;drawRoom();if(WEB&&code){openSheet('roomSheet');$('joinCode').value=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(save.tag)enterRoom($('joinCode').value);else $('tag').focus()}if(typeof d?.draft==='string'){openBoard();$('nick').value=d.draft}if(!bc){$('bPlay').disabled=false;label('play')}requestAnimationFrame(t=>{last=t;frame(t)})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({save,draft:$('board').hidden?null:$('nick').value}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
-window.sunset={playDaily,today,get race(){return race},get rival(){return rival},get dare(){return dare},get boast(){return boast},goTo,worlds,cam,light,voice,grow,get track(){return track},travel,TRACKS,tape,RP,replay,get video(){return video},night,light,get s(){return S},get mode(){return mode},get city(){return city},ents,save,gl,crash,skill,weapon,friends:F,cars};
+window.sunset={bossIn,marks,openTale,playStory,BOSS,ATTACK,playDaily,today,get race(){return race},get rival(){return rival},get dare(){return dare},get boast(){return boast},goTo,worlds,cam,light,voice,grow,get track(){return track},travel,TRACKS,tape,RP,replay,get video(){return video},night,light,get s(){return S},get mode(){return mode},get city(){return city},ents,save,gl,crash,skill,weapon,friends:F,cars};
 }catch(e){console.error(e);const b=$('bPlay');b.disabled=false;label('failed');b.onclick=()=>location.reload()}
 }
 </script>

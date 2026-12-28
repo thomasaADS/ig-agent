@@ -5,7 +5,7 @@ function tabKey(){ // one player per tab, kept over a refresh
   let k='';try{k=sessionStorage.getItem('sunset-tab')||''}catch{}
   if(!/^[0-9a-f-]{36}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');try{sessionStorage.setItem('sunset-tab',k)}catch{}}
   return k}
-export function makeFriends({onRoom,onNo,onLink,onSig=()=>{}}){
+export function makeFriends({onRoom,onNo,onLink,onSig=()=>{},onSnd=()=>{}}){
   let ws=null,code='',about=null,place=null,wanted=false,tries=0,retry=0,ahead=null,sent=0,hello=0;
   const F={id:'',room:null,get code(){return code},get in(){return wanted},
     now:()=>Date.now()+(ahead??0),
@@ -21,6 +21,7 @@ export function makeFriends({onRoom,onNo,onLink,onSig=()=>{}}){
       if(m.t==='you'){F.id=m.id;code=m.code;tries=0;clearInterval(hello);hello=setInterval(()=>F.send({t:'hi'}),3000);onLink(true)}
       else if(m.t==='room'){const a=m.now-Date.now();ahead=ahead===null||Math.abs(a-ahead)>4000?a:Math.max(ahead-.05,a);F.room=m;onRoom(m)} // the quickest message tells the time best
       else if(m.t==='sig')onSig(m);
+      else if(m.t==='snd')onSnd(m);
       else if(m.t==='no'){if(['no_room','room_full','idle','bad_player'].includes(m.why)){F.leave()}onNo(m.why)}};
     mine.onclose=e=>{if(mine!==ws||!wanted)return;clearInterval(hello);if(e.code===4001||e.code===4003||!F.id&&tries>4){F.leave();onNo('lost');return}
       onLink(false);retry=setTimeout(open,Math.min(8000,400*2**tries++))};
