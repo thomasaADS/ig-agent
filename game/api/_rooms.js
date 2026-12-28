@@ -139,7 +139,8 @@ export function apply(room, id, msg, now) {
     case 'busy': m.busy = !!msg.busy; return true;
     case 'out': if (msg.race !== room.race || !racing(room, m)) return false; m.out = true; m.v = 0; return true;
     case 'bye': m.left = true; m.voice = ''; return true;
-    case 'place': if (hostOf(room, now) !== id) throw new No('not_host'); if (running(room, now)) return false; room.place = cleanPlace(msg.place); room.rev++; return true;
+    // Anyone in the room may pick where to race, as long as nobody is racing.
+    case 'place': if (running(room, now)) return false; room.place = cleanPlace(msg.place); room.rev++; return true;
     // Anyone may suggest a bet; a new one has to be accepted again. It holds for those who were in when the race began.
     case 'bet': if (running(room, now) || inCup(room, now)) return false; room.bet = cleanBet(msg.bet); room.betRev++; m.deal = room.bet ? room.betRev : 0; return true;
     case 'deal': if (running(room, now) || inCup(room, now) || !room.bet || msg.rev !== room.betRev) return false; m.deal = msg.yes ? room.betRev : 0; return true;
@@ -160,7 +161,8 @@ export function apply(room, id, msg, now) {
 /** Takes in what another instance knows. Newer facts win; a finish or a give-up in the same race is never undone. */
 export function merge(room, other) {
   if (!other) return room;
-  if (other.rev > room.rev || other.rev === room.rev && other.seed > room.seed) for (const k of ['rev', 'place', 'race', 'seed', 'startAt', 'stake', 'mode', 'played', 'series', 'cup', 'tally', 'counted']) room[k] = other[k];
+  const rank = r => [r.rev, r.race, r.seed], [mine, theirs] = [rank(room), rank(other)], i = mine.findIndex((v, k) => v !== theirs[k]);
+  if (i < 0 ? JSON.stringify(other.place) > JSON.stringify(room.place) : theirs[i] > mine[i]) for (const k of ['rev', 'place', 'race', 'seed', 'startAt', 'stake', 'mode', 'played', 'series', 'cup', 'tally', 'counted']) room[k] = other[k];
   if (other.betRev > room.betRev || other.betRev === room.betRev && JSON.stringify(other.bet) > JSON.stringify(room.bet)) { room.bet = other.bet; room.betRev = other.betRev; }
   for (const o of Object.values(other.members)) {
     const m = room.members[o.id]; if (!m) { room.members[o.id] = { ...o }; continue; }

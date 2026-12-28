@@ -10,11 +10,12 @@ test('codes are easy to read out, and written ones are forgiven', () => {
   const c = newCode(); assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/); assert.equal(cleanCode(` ${c.toLowerCase().slice(0, 2)}-${c.slice(2)} `), c); assert.equal(cleanCode('ABC'), ''); assert.equal(cleanCode('ABCD0'), '');
 });
 
-test('only the host picks the map and starts, and not alone', () => {
+test('only the host starts, and not alone; anybody may pick the map between races', () => {
   const r = newRoom('ABCDE', null); join(r, 'a', me('Dana'), T);
   assert.throws(() => apply(r, 'a', { t: 'start' }, T), { message: 'alone' });
   join(r, 'b', me('Ben'), T + 10); assert.equal(hostOf(r, T + 20), 'a');
-  assert.throws(() => apply(r, 'b', { t: 'start' }, T + 20), No); assert.throws(() => apply(r, 'b', { t: 'place', place: null }, T + 20), No);
+  assert.throws(() => apply(r, 'b', { t: 'start' }, T + 20), No);
+  assert.equal(apply(r, 'b', { t: 'place', place: { lat: 0, lon: 3, street: '~air' } }, T + 20), true); assert.equal(r.place.street, '~air');
   apply(r, 'a', { t: 'place', place: { lat: 1, lon: 2, cc: 'xx', street: '<b>\n', city: 7 } }, T + 20); assert.deepEqual(r.place, { lat: 1, lon: 2, cc: '', street: '<b>', city: '' });
   assert.equal(cleanPlace({ lat: 91, lon: 0 }), null);
   apply(r, 'a', { t: 'bye' }, T + 30); assert.equal(hostOf(r, T + 40), 'b');
@@ -95,6 +96,12 @@ test('above the clouds everybody sees how high a plane and a mine are', () => {
   apply(r, 'a', { t: 'pos', race: 1, d: 401, x: 1, v: 50, h: 3.456 }, t); assert.equal(h('a'), 3.46); apply(r, 'a', { t: 'pos', race: 1, d: 402, x: 1, v: 50, h: 99 }, t); assert.equal(h('a'), 6);
   assert.equal(apply(r, 'a', { t: 'mine', race: 1, d: 396, x: 1, h: 2 }, t), true); assert.equal(view(r, t).mines[0].h, 2);
   assert.equal(apply(r, 'a', { t: 'hit', race: 1, k: 'plasma', to: ['b'] }, t), true);
+});
+
+test('two maps picked at once on two servers end up as one', () => {
+  const a = pair(), b = structuredClone(a); apply(a, 'a', { t: 'place', place: { lat: 0, lon: 3, street: '~air' } }, T + 20); apply(b, 'b', { t: 'place', place: { lat: 0, lon: 4, street: '~ice' } }, T + 20);
+  const a0 = structuredClone(a); merge(a, structuredClone(b)); merge(b, a0); assert.deepEqual(a.place, b.place);
+  apply(a, 'a', { t: 'start' }, T + 30); assert.equal(apply(a, 'b', { t: 'place', place: null }, T + 40), false);
 });
 
 test('a mine lies on the road until somebody else drives over it', () => {
