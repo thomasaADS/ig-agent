@@ -3,7 +3,7 @@
 - Sky and lighting (`sky.jpg`, `haze.png`, `env.hdr`): "Umhlanga Sunrise" from Poly Haven, CC0.
 - Rocks (`cliff1.glb`, `cliff2.glb`, `boulder.glb`): "Namaqualand Cliff 01", "Namaqualand Cliff 02" and "Namaqualand Boulder 05" from Poly Haven, CC0. Simplified and recompressed.
 - Ground (`road*.webp`, `sand*.webp`): "Asphalt 04" and "Coast Sand 01" from Poly Haven, CC0.
-- Vehicles (`player.glb`, `rival.glb`, `truck.glb`, `heli.glb`, `jetski.glb`, `speedboat.glb`, `buggy.glb`, `monster.glb`), weapons (`flame.glb`, `laser.glb`) and the pictures in `ui/`: generated for this game with Higgsfield. No real brands.
+- Vehicles (`player.glb`, `rival.glb`, `truck.glb`, `heli.glb`, `jetski.glb`, `speedboat.glb`, `buggy.glb`, `monster.glb`, `jet.glb`, `stealth.glb`, `warbird.glb`), weapons (`flame.glb`, `laser.glb`, `plasma.glb`, `aam.glb`) and the pictures in `ui/` and `worlds/`: generated for this game with Higgsfield. No real brands.
 - `waves.webp`: computed for this game.
 - Building walls and paving (`city-*.webp`, `plaster.webp`, `paving.webp`): "Facade 006", "Facade 018 A", "Facade 020 A", "Facade 021 A", "Plaster 001" and "Paving Stones 128" from ambientCG, CC0.
 - `parked.glb`: a lighter copy of the shape in `rival.glb`.

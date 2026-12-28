@@ -12,7 +12,7 @@ export const MODES = ['fight', 'ko', 'race', 'sprint', 'coins', 'stunt', 'last']
 export const SERIES = 3, POINTS = [10, 6, 4, 2];
 const PEACE = ['race', 'sprint', 'stunt'];
 /* reach: metres between the two cars, every: shortest time between two of the same kind, in ms */
-const HITS = { gun: { reach: 70, every: 900 }, rocket: { reach: 160, every: 1000 }, shell: { reach: 130, every: 4000 }, shock: { reach: 50, every: 7000 }, flame: { reach: 35, every: 5000 }, laser: { reach: 150, every: 4500 }, swarm: { reach: 160, every: 6000 }, blast: { reach: 70, every: 9000 }, ram: { reach: 10, every: 500 } };
+const HITS = { gun: { reach: 70, every: 900 }, rocket: { reach: 160, every: 1000 }, shell: { reach: 130, every: 4000 }, shock: { reach: 50, every: 7000 }, flame: { reach: 35, every: 5000 }, laser: { reach: 150, every: 4500 }, swarm: { reach: 160, every: 6000 }, plasma: { reach: 150, every: 5000 }, blast: { reach: 70, every: 9000 }, ram: { reach: 10, every: 500 } };
 const SLACK = 70, MEMORY = 8000, FRESH = 3000, MINE_LIFE = 45e3, MINES = 6; // SLACK: how far two pictures of the same race can be apart
 const SIGS = 25e3, LIMIT = 6 * 60e3, GONE = 9000, FORGET = 60e3, MAX_SPEED = 93, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export class No extends Error {}
@@ -94,7 +94,7 @@ export function apply(room, id, msg, now) {
       if (msg.race !== room.race || !room.race || now < room.startAt || m.end || m.out) return false;
       if (m.race !== room.race) Object.assign(m, { race: room.race, d: 0, pts: 0 });
       m.d = Math.max(m.d, num(msg.d, 0, Math.min(goalOf(room), (now - room.startAt) / 1000 * MAX_SPEED + 30)));
-      m.x = num(msg.x, -6, 6); m.v = num(msg.v, 0, MAX_SPEED);
+      m.x = num(msg.x, -6, 6); m.v = num(msg.v, 0, MAX_SPEED); m.h = num(msg.h, 0, 6); // h: how high, above the clouds
       m.max = num(msg.max | 0, 1, 12); m.hp = num(msg.hp | 0, 0, m.max); m.fire = !!msg.fire;
       m.pts = Math.max(m.pts || 0, num(msg.pts | 0, 0, (now - room.startAt) / 1000 * 25 + 40) | 0);
       const time = TIMES[room.played]; if (time ? now >= room.startAt + time : m.d >= goalOf(room)) { m.end = time || now - room.startAt; m.v = 0; m.fire = false; return true; }
@@ -113,7 +113,7 @@ export function apply(room, id, msg, now) {
     case 'mine': {
       if (!live(room, m, msg, now) || PEACE.includes(room.played) || !ready(m, 'mine', 3000, now)) return false;
       const own = room.mines.filter(x => x.from === id && !x.gone); if (own.length >= MINES) own[0].gone = true;
-      room.mines.push({ id: randomUUID().slice(0, 8), race: room.race, from: id, d: num(msg.d, m.d - 40, m.d + SLACK), x: num(msg.x, -6, 6), at: now, gone: false }); return true;
+      room.mines.push({ id: randomUUID().slice(0, 8), race: room.race, from: id, d: num(msg.d, m.d - 40, m.d + SLACK), x: num(msg.x, -6, 6), h: num(msg.h, 0, 6), at: now, gone: false }); return true;
     }
     case 'boom': {
       const x = live(room, m, msg, now) && room.mines.find(x => x.id === msg.id && !x.gone); if (!x || x.from === id || Math.abs(x.d - at(m, now)) > SLACK) return false;
@@ -184,8 +184,8 @@ export function tidy(room, now) {
 export function view(room, now) {
   const members = Object.values(room.members).filter(m => here(m, now) || room.race > 0 && m.race === room.race && (m.end || running(room, now)));
   return { t: 'room', now, code: room.code, place: room.place, race: room.race, seed: room.seed, startAt: room.startAt, goal: goalOf(room), mode: room.mode, played: room.played, until: TIMES[room.played] ? room.startAt + TIMES[room.played] : 0, on: running(room, now), host: hostOf(room, now) ?? null, bet: room.bet, betRev: room.betRev, stake: room.stake, series: !!room.series, cup: cupView(room, now), tally: tallyView(room, now),
-    acts: room.acts.filter(a => now - a.at < FRESH), mines: room.mines.filter(x => !x.gone && now - x.at < MINE_LIFE).map(x => ({ id: x.id, from: x.from, d: x.d, x: x.x })), kos: room.kos,
-    members: members.map(m => ({ id: m.id, name: m.name, car: m.car, paint: m.paint, weapon: m.weapon || '', voice: m.voice || '', pts: m.pts | 0, hp: m.hp | 0, max: m.max || 1, fire: !!m.fire, ...kosOf(room, m), here: here(m, now), busy: !!m.busy, deal: !!room.bet && m.deal === room.betRev, in: m.race === room.race && room.race > 0, d: Math.round(m.d * 10) / 10, x: Math.round(m.x * 100) / 100, v: Math.round(m.v * 10) / 10, end: m.end, out: m.out, at: m.seen })) };
+    acts: room.acts.filter(a => now - a.at < FRESH), mines: room.mines.filter(x => !x.gone && now - x.at < MINE_LIFE).map(x => ({ id: x.id, from: x.from, d: x.d, x: x.x, h: x.h || 0 })), kos: room.kos,
+    members: members.map(m => ({ id: m.id, name: m.name, car: m.car, paint: m.paint, weapon: m.weapon || '', voice: m.voice || '', pts: m.pts | 0, hp: m.hp | 0, max: m.max || 1, fire: !!m.fire, ...kosOf(room, m), here: here(m, now), busy: !!m.busy, deal: !!room.bet && m.deal === room.betRev, in: m.race === room.race && room.race > 0, d: Math.round(m.d * 10) / 10, x: Math.round(m.x * 100) / 100, h: Math.round((m.h || 0) * 100) / 100, v: Math.round(m.v * 10) / 10, end: m.end, out: m.out, at: m.seen })) };
 }
 /** The greetings of the voice chat hold network addresses, so only the one they are for gets them. */
 export const sigsFor = (room, id, now) => room.sigs.filter(s => s.to === id && now - s.at < SIGS);

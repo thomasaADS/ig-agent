@@ -90,6 +90,13 @@ test('a takedown counts for the one who hit last, not for whoever is named', () 
   const m = Object.fromEntries(view(r, t + 400).members.map(m => [m.id, [m.kos, m.lost]])); assert.deepEqual(m, { a: [1, 1], b: [0, 1] });
 });
 
+test('above the clouds everybody sees how high a plane and a mine are', () => {
+  const [r, t] = onRoad(), h = id => view(r, t).members.find(m => m.id === id).h; assert.equal(h('a'), 0);
+  apply(r, 'a', { t: 'pos', race: 1, d: 401, x: 1, v: 50, h: 3.456 }, t); assert.equal(h('a'), 3.46); apply(r, 'a', { t: 'pos', race: 1, d: 402, x: 1, v: 50, h: 99 }, t); assert.equal(h('a'), 6);
+  assert.equal(apply(r, 'a', { t: 'mine', race: 1, d: 396, x: 1, h: 2 }, t), true); assert.equal(view(r, t).mines[0].h, 2);
+  assert.equal(apply(r, 'a', { t: 'hit', race: 1, k: 'plasma', to: ['b'] }, t), true);
+});
+
 test('a mine lies on the road until somebody else drives over it', () => {
   const [r, t] = onRoad(); assert.equal(apply(r, 'a', { t: 'mine', race: 1, d: 396, x: 1 }, t), true); const [m] = view(r, t).mines;
   assert.equal(apply(r, 'a', { t: 'boom', race: 1, id: m.id }, t + 100), false); assert.equal(apply(r, 'b', { t: 'boom', race: 1, id: m.id }, t + 200), true); assert.equal(view(r, t + 200).mines.length, 0);
