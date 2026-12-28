@@ -177,3 +177,12 @@ test('the last one standing gets the points, also when the other one is gone', (
   for (const id of ['a', 'b']) apply(r, id, { t: 'pos', race: 1, d: 40, x: 0, v: 40 }, go + 2000); for (let i = 0; i < 2; i++) apply(r, 'a', { t: 'wreck', race: 1, by: '' }, go + 3000 + i * 2000);
   apply(r, 'a', { t: 'hi' }, go + 20000); assert.deepEqual(view(r, go + 20000).cup.rows.map(x => [x.id, x.sum]), [['a', 10], ['b', 0]]);
 });
+
+test('the room counts who won how many races and series, once each', () => {
+  const r = pair(), sum = t => view(r, t).tally.map(x => [x.name, x.races, x.wins, x.sets]);
+  assert.deepEqual(sum(T + 50), []); let t = drive(r, { a: 41, b: 45 }, T + 100); assert.deepEqual(sum(t), [['Ben', 1, 1, 0], ['Dana', 1, 0, 0]]);
+  apply(r, 'a', { t: 'series', on: true }, t + 1); for (let i = 0; i < 3; i++) t = drive(r, { a: 45, b: 41 }, t + 100);
+  assert.deepEqual(sum(t), [['Dana', 4, 3, 1], ['Ben', 4, 1, 0]]); apply(r, 'a', { t: 'series', on: false }, t + 1); apply(r, 'a', { t: 'series', on: true }, t + 2); assert.deepEqual(sum(t + 3), [['Dana', 4, 3, 1], ['Ben', 4, 1, 0]]);
+  const other = pair(); merge(other, structuredClone(r)); assert.deepEqual(view(other, t + 3).tally, view(r, t + 3).tally);
+  apply(r, 'b', { t: 'bye' }, t + 4); join(r, 'z', me('Ben'), t + 5); t = drive(r, { a: 41, z: 45 }, t + 100); assert.deepEqual(sum(t), [['Dana', 5, 3, 1], ['Ben', 5, 2, 0]]); // back in a new tab, same row
+});
