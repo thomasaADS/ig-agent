@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { getCache } from '@vercel/functions';
-import { No, apply, cleanCode, join, memberId, merge, newCode, newRoom, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
+import { MAX, No, PITS, apply, auto, cleanCode, join, memberId, merge, newCode, newRoom, pitTo, running, sigsFor, soundTo, tidy, view } from './_rooms.js';
 
 const rooms = new Map(); // code -> { room, socks: Map(socket -> member id), busy, next, active }
 const IDLE = 12 * 60e3, name = code => `race-room-${process.env.VERCEL_ENV || 'dev'}-${code}`;
@@ -12,7 +12,7 @@ const read = async code => { try { return (await cache().get(name(code))) || nul
 /* Instances meet in the shared cache: read what the others know, add our own, write it back. */
 async function sync(box) {
   if (box.busy) return; box.busy = true;
-  try { merge(box.room, await read(box.room.code)); tidy(box.room, Date.now()); await cache().set(name(box.room.code), box.room, { ttl: 900 }); }
+  try { merge(box.room, await read(box.room.code)); tidy(box.room, Date.now()); await cache().set(name(box.room.code), box.room, { ttl: 900 }); if (box.room.open && Date.now() - (box.offered || 0) > 3000) { box.offered = Date.now(); await offer(box.room, box.offered); } }
   catch (e) { console.error('room sync failed', e); }
   box.busy = false;
 }
@@ -28,14 +28,23 @@ function sound(box, from, msg, now) {
   const m = box.room.members[from], q = (box.out ??= new Map()).get(from) || []; m.far = now;
   q.push({ at: now, n: (box.n = (box.n || 0) + 1), to: far, s: msg.s }); box.out.set(from, q); box.fresh = true;
 }
+/* What happens in an arena goes straight to everybody else here, and with the sound to the other instances: only the newest
+   places, but every shot. */
+function pit(box, from, msg, now) {
+  const p = pitTo(box.room, from, msg, now); if (!p) return; const text = JSON.stringify({ t: 'pit', from, ...p }), local = new Set(box.socks.values());
+  for (const [ws, id] of box.socks) if (id !== from) send(ws, text);
+  if (!Object.values(box.room.members).some(m => !m.left && now - m.seen < 9000 && !local.has(m.id))) return;
+  const q = (box.out ??= new Map()).get(from) || []; for (const o of q) if (o.pit) delete o.pit.s;
+  q.push({ at: now, n: (box.n = (box.n || 0) + 1), pit: p }); box.out.set(from, q); box.fresh = true;
+}
 async function farSound(box, now) {
   if (box.fetching) return; box.fetching = true;
   try {
     const jobs = [], local = new Set(box.socks.values()), code = box.room.code;
     if (box.fresh) { box.fresh = false; for (const [id, q] of box.out) { const keep = q.filter(p => now - p.at < 2500); box.out.set(id, keep); jobs.push(cache().set(soundName(code, id), keep, { ttl: 60 })); } }
-    for (const m of Object.values(box.room.members)) if (m.voice && now - (m.far || 0) < 6000 && !local.has(m.id)) jobs.push(cache().get(soundName(code, m.id)).then(q => {
+    for (const m of Object.values(box.room.members)) if ((m.voice && now - (m.far || 0) < 6000 || box.room.played === 'pit' && now - m.seen < 9000 && running(box.room, now)) && !local.has(m.id)) jobs.push(cache().get(soundName(code, m.id)).then(q => {
       const seen = (box.got ??= new Map()).get(m.id) ?? 0; let last = seen;
-      for (const p of Array.isArray(q) ? q : []) { const at = p.at + p.n % 1000 / 1000; if (at <= seen) continue; last = Math.max(last, at); if (now - p.at < 4000) for (const to of p.to) deliver(box, to, m.id, p.s); }
+      for (const p of Array.isArray(q) ? q : []) { const at = p.at + p.n % 1000 / 1000; if (at <= seen) continue; last = Math.max(last, at); if (p.pit) { if (now - p.at < 3000) for (const ws of box.socks.keys()) send(ws, { t: 'pit', from: m.id, s: [], ...p.pit }); } else if (now - p.at < 4000) for (const to of p.to) deliver(box, to, m.id, p.s); }
       box.got.set(m.id, last);
     }));
     await Promise.all(jobs);
@@ -48,6 +57,7 @@ function tick() {
   const now = Date.now(); beat++;
   for (const [code, box] of rooms) {
     if (!box.socks.size) { rooms.delete(code); continue; }
+    if (beat % 4 === 0 && auto(box.room, [...box.socks.values()], now)) { tell(box); box.next = 0; }
     const on = running(box.room, now);
     if (now >= box.next) { box.next = now + (on || now < box.room.startAt + 1000 ? 900 : 1500); sync(box); }
     if (on || beat % 8 === 0) tell(box);
@@ -57,20 +67,38 @@ function tick() {
   if (!rooms.size) { clearInterval(timer); timer = undefined; }
 }
 
+/* Open rooms with a free place, one short list for each arena, shared by all instances. */
+const openName = kind => `race-open-${process.env.VERCEL_ENV || 'dev'}-${kind}`, people = (room, now) => Object.values(room.members).filter(m => !m.left && now - m.seen < 9000).length;
+const openList = async kind => { try { const l = await cache().get(openName(kind)); return Array.isArray(l) ? l : []; } catch (e) { console.error('open rooms failed', e); return []; } };
+async function offer(room, now) {
+  try { const list = (await openList(room.open)).filter(r => r.code !== room.code && now - r.at < 12000); await cache().set(openName(room.open), [...list, { code: room.code, n: people(room, now), at: now }].slice(-40), { ttl: 60 }); }
+  catch (e) { console.error('open rooms failed', e); }
+}
+/* the fullest room that still has a place; undefined: open a new one */
+async function findOpen(kind, now) {
+  const near = [...rooms.values()].filter(b => b.room.open === kind).map(b => ({ code: b.room.code, n: people(b.room, now) })), known = new Set(near.map(r => r.code));
+  return [...near, ...(await openList(kind)).filter(r => !known.has(r.code) && now - r.at < 12000)].filter(r => r.n > 0 && r.n < MAX).sort((a, b) => b.n - a.n)[0]?.code;
+}
+
 async function enter(ws, msg) {
+  const open = PITS.includes(msg.open) && !msg.code ? msg.open : '';
+  if (open) { const code = await findOpen(open, Date.now()); if (code) try { return await come(ws, { ...msg, code }); } catch (e) { if (!(e instanceof No)) throw e; } } // it has just filled up or closed
+  return come(ws, { ...msg, open });
+}
+async function come(ws, msg) {
   const id = memberId(msg.key), wanted = cleanCode(msg.code), now = Date.now(); let code = wanted;
   if (msg.code && !wanted) throw new No('no_room');
   if (!code) do code = newCode(); while (rooms.has(code));
   let box = rooms.get(code);
   if (!box) {
     const known = wanted ? await read(code) : null; if (wanted && !known) throw new No('no_room');
-    box = rooms.get(code) || { room: known ? { ...newRoom(code, null), ...known } : newRoom(code, msg.place), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
+    box = rooms.get(code) || { room: known ? { ...newRoom(code, null), ...known } : newRoom(code, msg.place, msg.open), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
     if (rooms.size > 400) throw new No('busy');
   }
   join(box.room, id, msg, Date.now()); rooms.set(code, box);
   for (const [old, who] of box.socks) if (who === id) { box.socks.delete(old); old.close(4001, 'replaced'); }
   if (ws.readyState !== 1) return; ws.box = box; ws.member = id; ws.told = new Set(); box.socks.set(ws, id); box.active = Date.now(); timer ??= setInterval(tick, 125);
-  send(ws, { t: 'you', id, code }); tell(box); await sync(box); tell(box);
+  send(ws, { t: 'you', id, code }); tell(box); await sync(box); tell(box); if (box.room.open) await offer(box.room, Date.now());
 }
 
 const server = createServer((q, r) => { r.statusCode = 426; r.end('WebSocket only'); });
@@ -86,6 +114,7 @@ wss.on('connection', (ws, req) => {
       if (msg.t === 'join') { if (!joining && !ws.box) { joining = true; try { await enter(ws, msg); } finally { joining = false; } } return; }
       const box = ws.box; if (!box || box.socks.get(ws) !== ws.member) return;
       if (msg.t === 'snd') { sound(box, ws.member, msg, now); return; }
+      if (msg.t === 'pit') { const m = box.room.members[ws.member]; if (m) m.seen = m.pitAt = now; pit(box, ws.member, msg, now); return; }
       if (msg.t !== 'hi' && msg.t !== 'pos') box.active = now;
       if (apply(box.room, ws.member, msg, now)) { tell(box); box.next = 0; }
       if (msg.t === 'bye') { box.socks.delete(ws); ws.close(); await sync(box); }

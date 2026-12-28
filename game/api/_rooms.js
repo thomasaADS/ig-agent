@@ -6,8 +6,9 @@ import { standings } from '../friends.js';
 
 export const GOAL = 3000, SPRINT = 1000, MAX = 4, COUNTDOWN = 6000;
 /* fight: first over the line, weapons on. ko: most takedowns before the time is up. race: no weapons. sprint: 1 km, no weapons, endless turbo.
-   coins: most coins. stunt: most points for jumps, no weapons. last: three cars each, the last one driving wins. */
-export const MODES = ['fight', 'ko', 'race', 'sprint', 'coins', 'stunt', 'last'], KO_TIME = 120e3, TIMES = { ko: KO_TIME, coins: 90e3, stunt: 90e3, last: 180e3 }, LIVES = 3;
+   coins: most coins. stunt: most points for jumps, no weapons. last: three cars each, the last one driving wins.
+   pit: an open arena with bots, most takedowns; what happens there is only passed on (see pitTo). */
+export const MODES = ['fight', 'ko', 'race', 'sprint', 'coins', 'stunt', 'last', 'pit'], KO_TIME = 120e3, TIMES = { ko: KO_TIME, coins: 90e3, stunt: 90e3, last: 180e3, pit: 180e3 }, LIVES = 3;
 /* a series: three races, points by place, nothing for whoever did not make it to the end */
 export const SERIES = 3, POINTS = [10, 6, 4, 2];
 const PEACE = ['race', 'sprint', 'stunt'];
@@ -33,7 +34,9 @@ export function cleanBet(b) {
   if (!b || !BETS.includes(b.what)) return null; const own = b.what === 'own' ? text(b.own, 60) : '';
   return b.what === 'own' && !own ? null : { what: b.what, own, who: b.who === 'first' ? 'first' : 'last' };
 }
-export const newRoom = (code, place) => ({ code, rev: 1, place: cleanPlace(place), race: 0, seed: 1, startAt: 0, bet: null, betRev: 0, stake: null, mode: 'fight', played: 'fight', series: false, cup: null, tally: {}, counted: 0, acts: [], mines: [], kos: [], sigs: [], members: {} });
+/* open: a room for everybody, found by the kind of arena. It starts by itself, again and again. */
+export const PITS = ['land', 'sea', 'air'], BREAK = 9000;
+export const newRoom = (code, place, open = '') => ({ code, open: PITS.includes(open) ? open : '', rev: 1, place: cleanPlace(place), race: 0, seed: 1, startAt: 0, bet: null, betRev: 0, stake: null, mode: open ? 'pit' : 'fight', played: open ? 'pit' : 'fight', series: false, cup: null, tally: {}, counted: 0, acts: [], mines: [], kos: [], sigs: [], members: {} });
 const here = (m, now) => !m.left && now - m.seen < GONE;
 const present = (room, now) => Object.values(room.members).filter(m => here(m, now));
 /** The host is whoever has been here longest, so the room goes on when somebody leaves. */
@@ -85,10 +88,35 @@ const at = (m, now) => m.d + m.v * Math.min(2, (now - m.seen) / 1000);
 const ready = (m, k, every, now) => { const l = m.last ??= {}; if (now - (l[k] || 0) < every) return false; l[k] = now; return true; };
 const act = (room, k, from, to, now, x = 0) => { if (room.acts.length > 80) room.acts.shift(); room.acts.push({ id: randomUUID().slice(0, 8), race: room.race, k, from, to, x, at: now }); };
 
+function go(room, now) {
+  const all = present(room, now); count(room, now); const goes = inCup(room, now); // the next race of a series: keep the points so far, and the bet
+  if (goes) room.cup = { log: [...room.cup.log, points(room)], names: Object.fromEntries(cupView(room, now).rows.map(x => [x.id, { name: x.name, paint: x.paint }])) }; else room.cup = room.series ? { log: [], names: {} } : null;
+  Object.assign(room, { race: room.race + 1, seed: randomInt(1, 2 ** 31), startAt: now + COUNTDOWN, rev: room.rev + 1, played: room.mode, acts: [], mines: [], kos: [] });
+  if (!goes) { const inBet = all.filter(p => room.bet && p.deal === room.betRev).map(p => p.id); room.stake = inBet.length > 1 ? { ...room.bet, ids: inBet } : null; }
+  for (const p of all) Object.assign(p, { race: room.race, d: 0, x: 0, v: 0, end: 0, out: false, last: {}, hp: 0, fire: false, pts: 0 });
+  return true;
+}
+/** An open room starts its next round by itself, on the server where the host is, so that two servers don't start one each. */
+export function auto(room, ids, now) {
+  if (!room.open || running(room, now) || !ids.includes(hostOf(room, now)) || room.race && now < room.startAt + TIMES.pit + BREAK) return false;
+  return go(room, now);
+}
+/** Who works out the bots in an arena: the first who is really in it and heard from (somebody whose game is in the background is not). */
+export function pitHost(room, now) {
+  const all = present(room, now).filter(m => m.race === room.race && !m.out).sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1)); return (all.find(m => now - (m.pitAt || 0) < 2500) || all[0])?.id || '';
+}
+/** What happens in an arena is only passed on: where the vehicles are and who shot whom. Bots may only be told about by the host. */
+export function pitTo(room, id, msg, now) {
+  const m = room.members[id]; if (!m || room.played !== 'pit' || !running(room, now) || msg.race !== room.race || m.out) return null;
+  const host = pitHost(room, now) === id, may = who => who === id || host && /^b\d$/.test(who), plain = v => v === null || typeof v === 'boolean' || Number.isFinite(v) || typeof v === 'string' && v.length <= 40, list = (v, n, k) => Array.isArray(v) && v.length <= n && v.every(x => Array.isArray(x) && x.length <= k && x.every(plain));
+  if (!list(msg.s, 8, 18) || !list(msg.e, 60, 8)) return null; return { s: msg.s.filter(x => may(x[0])), e: msg.e, h: host };
+}
+
 /** Applies one message; returns true when everybody should hear about it at once. */
 export function apply(room, id, msg, now) {
   const m = room.members[id]; if (!m) throw new No('no_room'); m.seen = now; m.left = false;
   if (room.played === 'last' && room.race && now > room.startAt) { const all = Object.values(room.members).filter(o => o.race === room.race), left = all.filter(o => racing(room, o) && now - Math.max(o.seen, room.startAt) < GONE * 1.5); if (all.length > 1 && left.length === 1) left[0].end = now - room.startAt; } // the survivor made it
+  if (room.open && ['mode', 'series', 'place', 'bet', 'deal', 'start', 'voice', 'sig'].includes(msg.t)) return false; // among strangers there is nothing to arrange, and no calls: a call would show them your network address
   switch (msg.t) {
     case 'pos': {
       if (msg.race !== room.race || !room.race || now < room.startAt || m.end || m.out) return false;
@@ -147,13 +175,8 @@ export function apply(room, id, msg, now) {
     case 'deal': if (running(room, now) || inCup(room, now) || !room.bet || msg.rev !== room.betRev) return false; m.deal = msg.yes ? room.betRev : 0; return true;
     case 'start': {
       if (hostOf(room, now) !== id) throw new No('not_host'); if (running(room, now)) return false;
-      const all = present(room, now); if (all.length < 2) throw new No('alone');
-      count(room, now); const goes = inCup(room, now); // the next race of a series: keep the points so far, and the bet
-      if (goes) room.cup = { log: [...room.cup.log, points(room)], names: Object.fromEntries(cupView(room, now).rows.map(x => [x.id, { name: x.name, paint: x.paint }])) }; else room.cup = room.series ? { log: [], names: {} } : null;
-      Object.assign(room, { race: room.race + 1, seed: randomInt(1, 2 ** 31), startAt: now + COUNTDOWN, rev: room.rev + 1, played: room.mode, acts: [], mines: [], kos: [] });
-      if (!goes) { const inBet = all.filter(p => room.bet && p.deal === room.betRev).map(p => p.id); room.stake = inBet.length > 1 ? { ...room.bet, ids: inBet } : null; }
-      for (const p of all) Object.assign(p, { race: room.race, d: 0, x: 0, v: 0, end: 0, out: false, last: {}, hp: 0, fire: false, pts: 0 });
-      return true;
+      const all = present(room, now); if (all.length < 2 && room.mode !== 'pit') throw new No('alone');
+      return go(room, now);
     }
     default: return false; // 'hi' only says that the player is still here
   }
@@ -186,7 +209,7 @@ export function tidy(room, now) {
 /** What the players get to see. */
 export function view(room, now) {
   const members = Object.values(room.members).filter(m => here(m, now) || room.race > 0 && m.race === room.race && (m.end || running(room, now)));
-  return { t: 'room', now, code: room.code, place: room.place, race: room.race, seed: room.seed, startAt: room.startAt, goal: goalOf(room), mode: room.mode, played: room.played, until: TIMES[room.played] ? room.startAt + TIMES[room.played] : 0, on: running(room, now), host: hostOf(room, now) ?? null, bet: room.bet, betRev: room.betRev, stake: room.stake, series: !!room.series, cup: cupView(room, now), tally: tallyView(room, now),
+  return { t: 'room', now, code: room.code, place: room.place, open: room.open || '', race: room.race, seed: room.seed, startAt: room.startAt, goal: goalOf(room), mode: room.mode, played: room.played, until: TIMES[room.played] ? room.startAt + TIMES[room.played] : 0, on: running(room, now), pitHost: room.played === 'pit' ? pitHost(room, now) : '', host: hostOf(room, now) ?? null, bet: room.bet, betRev: room.betRev, stake: room.stake, series: !!room.series, cup: cupView(room, now), tally: tallyView(room, now),
     acts: room.acts.filter(a => now - a.at < FRESH), mines: room.mines.filter(x => !x.gone && now - x.at < MINE_LIFE).map(x => ({ id: x.id, from: x.from, d: x.d, x: x.x, h: x.h || 0 })), kos: room.kos,
     members: members.map(m => ({ id: m.id, name: m.name, car: m.car, paint: m.paint, weapon: m.weapon || '', voice: m.voice || '', pts: m.pts | 0, hp: m.hp | 0, max: m.max || 1, fire: !!m.fire, ...kosOf(room, m), here: here(m, now), busy: !!m.busy, deal: !!room.bet && m.deal === room.betRev, in: m.race === room.race && room.race > 0, d: Math.round(m.d * 10) / 10, x: Math.round(m.x * 100) / 100, h: Math.round((m.h || 0) * 100) / 100, v: Math.round(m.v * 10) / 10, end: m.end, out: m.out, at: m.seen })) };
 }

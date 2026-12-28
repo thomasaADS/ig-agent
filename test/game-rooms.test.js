@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { payer, standings } from '../game/friends.js';
-import { soundTo, GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
+import { auto, pitTo, soundTo, GOAL, COUNTDOWN, KO_TIME, MAX, No, apply, cleanCode, cleanPlace, hostOf, join, merge, newCode, newRoom, running, sigsFor, tidy, view } from '../game/api/_rooms.js';
 
 const T = 1e12, me = name => ({ name, car: 'coupe', paint: 2 });
 function pair() { const r = newRoom('ABCDE', { lat: 32, lon: 34, cc: 'IL', street: 'Allenby', city: 'Tel Aviv' }); join(r, 'a', me('Dana'), T); join(r, 'b', me('Ben'), T + 10); return r; }
@@ -211,4 +211,25 @@ test('sound without a direct line goes only to friends who are in the call', () 
 test('a sound comes out of the packing as it went in', async () => {
   const { pack, unpack } = await import('../game/relay.js'); const f = Float32Array.from({ length: 1600 }, (_, i) => Math.sin(i / 9) * i / 1600), g = unpack(pack(f));
   assert.equal(pack(f).length <= 2400, true); assert.equal(g.length, 1600); assert.ok(f.every((v, i) => Math.abs(v - g[i]) < .03));
+});
+
+test('an arena starts with one player, others can come in later, and the takedowns decide', () => {
+  const r = newRoom('ABCDE', null); join(r, 'a', me('Dana'), T); assert.throws(() => apply(r, 'a', { t: 'start' }, T + 1), No);
+  apply(r, 'a', { t: 'mode', mode: 'pit' }, T + 2); apply(r, 'a', { t: 'start' }, T + 3); const go = r.startAt; join(r, 'b', me('Ben'), go + 5000);
+  assert.equal(view(r, go + 5001).members.find(m => m.id === 'b').in, false); apply(r, 'b', { t: 'pos', race: 1, pts: 0 }, go + 5100); assert.equal(view(r, go + 5200).members.find(m => m.id === 'b').in, true);
+  for (let s = 6; s < 180; s += 2) { apply(r, 'a', { t: 'pos', race: 1, pts: 3 }, go + s * 1000); apply(r, 'b', { t: 'pos', race: 1, pts: 5 }, go + s * 1000); }
+  assert.equal(running(r, go + 179e3), true); for (const id of ['a', 'b']) apply(r, id, { t: 'pos', race: 1, pts: 5 - (id === 'a') * 2 }, go + 180e3); assert.equal(running(r, go + 180001), false);
+  assert.deepEqual(standings(view(r, go + 180001).members, undefined, undefined, 'pit').map(m => [m.name, m.pts]), [['Ben', 5], ['Dana', 3]]);
+});
+
+test('what happens in an arena is passed on, but nobody speaks for others and only the host for the bots', () => {
+  const r = pair(); apply(r, 'a', { t: 'mode', mode: 'pit' }, T + 20); apply(r, 'a', { t: 'start' }, T + 30); const t = r.startAt + 100, s = [['a', 1, 2], ['b', 1, 2], ['b0', 1, 2]], e = [['h', 'b', 5, 'gun', 'a', 0]];
+  assert.deepEqual(pitTo(r, 'a', { race: 1, s, e }, t), { s: [s[0], s[2]], e, h: true }); assert.deepEqual(pitTo(r, 'b', { race: 1, s, e }, t).s, [s[1]]);
+  for (const bad of [{ race: 2, s, e }, { race: 1, s: 'x', e }, { race: 1, s: [[{}]], e }, { race: 1, s, e: [['h', 'x'.repeat(41)]] }, { race: 1, s: Array(9).fill(['a']), e }]) assert.equal(pitTo(r, 'a', bad, t), null); assert.equal(pitTo(r, 'x', { race: 1, s, e }, t), null);
+});
+
+test('an open room runs by itself, on one server only, without calls or changes', () => {
+  const r = newRoom('OPENS', null, 'sea'); join(r, 'a', me('Dana'), T); assert.equal(auto(r, ['b'], T + 10), false); assert.equal(auto(r, ['a'], T + 10), true); assert.deepEqual([r.race, r.played, view(r, T + 20).open], [1, 'pit', 'sea']); assert.equal(auto(r, ['a'], T + 20), false);
+  for (const msg of [{ t: 'voice', on: 'k' }, { t: 'mode', mode: 'race' }, { t: 'place', place: null }, { t: 'start' }]) assert.equal(apply(r, 'a', msg, T + 30), false); assert.equal(r.members.a.voice, undefined);
+  const end = r.startAt + 180e3; for (let t = T + 1000; t <= end; t += 2000) apply(r, 'a', { t: 'pos', race: 1, pts: 1 }, t); apply(r, 'a', { t: 'pos', race: 1, pts: 1 }, end); assert.equal(running(r, end + 1), false); assert.equal(auto(r, ['a'], end + 1000), false); apply(r, 'a', { t: 'hi' }, end + 9001); assert.equal(auto(r, ['a'], end + 9001), true); assert.equal(newRoom('XXXXX', null, 'moon').open, '');
 });
