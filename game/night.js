@@ -72,7 +72,7 @@ export function makeNight({gl,scene,cam,sun,sky,curved,beam,canvas,spot,small,da
     /* slow device: first mirror every second picture, then not at all */
     ease(){if(!wx.uShine.value)return false;if(every===1){every=2;return true}off=true;wx.uShine.value=0;return true},
     step(dt,o){wx.uClock.value=(wx.uClock.value+dt)%600;wx.uDist.value=o.dist%2000;if(kind==='sunset'){this.sound(o.ac,0);return}
-      wx.uLamp.value.set(...o.lamps);wx.uLampOn.value.set(o.city?1:0,1);head.position.set(o.x,.85+o.y,-1.9);head.target.position.set(o.x+o.steer*.5,-.2,-19);head.intensity=o.lights?180:0;
+      wx.uLamp.value.set(...o.lamps);wx.uLampOn.value.set(o.city?1:0,o.dim?0:1);head.position.set(o.x,.85+o.y,-1.9);head.target.position.set(o.x+o.steer*.5,-.2,-19);head.intensity=o.lights?180:0;
       if(kind==='storm'){go.value=(go.value+o.speed*dt)%46;speed.value=o.speed;if(!calm&&(next-=dt)<0){next=9+Math.random()*14;bolt=1;o.thunder(.5+Math.random()*1.6)}bolt=Math.max(0,bolt-dt*1.9);const f=bolt>.82||bolt<.62&&bolt>.3?bolt:bolt*.15;wx.uBolt.value=f;sun.intensity=.55+f*5}else wx.uBolt.value=0;this.sound(o.ac,kind==='storm'&&o.loud?1:0)},
     sound(ac,on){if(!ac?.ctx||!noise&&!on)return;if(!noise){const c=ac.ctx;noise=c.createBufferSource();noise.buffer=ac.noise;noise.loop=true;const f=c.createBiquadFilter(),h=c.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;h.type='highpass';h.frequency.value=700;out=c.createGain();out.gain.value=0;noise.connect(f).connect(h).connect(out).connect(ac.master);noise.start()}out.gain.setTargetAtTime(on*.11,ac.ctx.currentTime,.4)},
     draw(){if(wx.uShine.value>0&&n++%every===0)mirror();else if(wx.uShine.value>0)room();gl.render(scene,cam)}};
