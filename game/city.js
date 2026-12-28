@@ -36,7 +36,7 @@ function pickStyle(cc,h,r){
   return r<.44?'brick':r<.68?'brick2':r<.88?'classic':'stone';
 }
 
-export function cityKit({curved,leafy,canvas,spot,img,kit}){
+export function cityKit({curved,windows,only,leafy,canvas,spot,img,kit}){
   const rigid=(m,o={})=>curved(m,{...o,rigid:true}), M={}, mat=(map,rough,o={})=>rigid(new T.MeshStandardMaterial({map:wrap(map),roughnessMap:rough&&wrap(rough),metalnessMap:rough&&wrap(rough),metalness:rough?1:0,roughness:1,vertexColors:true,...o}));
   const srgb=t=>{t.colorSpace=T.SRGBColorSpace;return t};
   /* walls: b,f: bays and floors in the picture, w,h: metres of one bay and one floor, o: shift that puts wall edges between windows */
@@ -80,6 +80,9 @@ export function cityKit({curved,leafy,canvas,spot,img,kit}){
           c.fillStyle='#1d1f21';for(const x of[16,92,166,236])c.fillRect(x,122,6,378);c.fillRect(16,122,226,6);c.fillRect(16,196,226,5);r.fillStyle='rgb(0,34,60)';r.fillRect(i*256+22,128,212,366)}
         c.fillStyle='rgba(0,0,0,.4)';c.fillRect(0,496,256,16);c.restore()}});
     S.shop={m:mat(t,new T.CanvasTexture(rough)),b:8,f:1,w:4,h:4.2,o:0}}
+  for(const [k,v] of Object.entries(S))rigid(v.m,{key:'win'+k,more:windows([v.b,v.f],v.o,k==='shop')});
+  M.neon=only(rigid(new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide})));
+  M.halo=only(curved(new T.MeshBasicMaterial({map:canvas(64,64,(c,w)=>{c.filter='blur(9px)';c.fillStyle='#fff';c.fillRect(18,18,w-36,w-36)}),vertexColors:true,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),{rigid:true,light:true}));
   M.shade=rigid(new T.MeshBasicMaterial({map:canvas(8,64,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(14,13,16,.62)');g.addColorStop(.35,'rgba(14,13,16,.28)');g.addColorStop(1,'rgba(14,13,16,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),{light:true});
   M.roof=rigid(new T.MeshStandardMaterial({vertexColors:true,roughness:.9}));
   M.kerb=rigid(new T.MeshStandardMaterial({vertexColors:true,roughness:.8}));
@@ -100,8 +103,9 @@ export function cityKit({curved,leafy,canvas,spot,img,kit}){
 /* A mapped colour as wall paint: never so dark that the windows disappear. */
 const paintOf=hex=>{const c=new T.Color('#'+hex);for(const k of['r','g','b'])c[k]=Math.min(1,.035+c[k]*1.08);return c};
 /* ---------- one street ---------- */
+const NEON=[[1,.03,.32],[.03,.62,1],[1,.33,.02],[.06,1,.3],[.4,.08,1],[1,.05,.04]].map(c=>new T.Color().setRGB(...c));
 export function makeCity(d,cc,K,{props,canvas,signs}){
-  const way=follow(d),root=new T.Group(),made=[],{S,M}=K,CH=100;root.matrixAutoUpdate=false;
+  const low=[],way=follow(d),root=new T.Group(),made=[],{S,M}=K,CH=100;root.matrixAutoUpdate=false;
   const add=(g,m,shadow)=>{const o=new T.Mesh(g,m);o.castShadow=!!shadow;o.receiveShadow=true;root.add(o);made.push(g);return o};
   const bufs=new Map(),buf=(m,chunk)=>{const k=m.uuid+chunk;if(!bufs.has(k))bufs.set(k,{m,P:[],N:[],U:[],C:[],shadow:m!==M.area&&m!==M.water});return bufs.get(k)};
   const quad=(B,p,n,u,c)=>{const [a,b,,d]=p,x=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],y=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],out=(x[1]*y[2]-x[2]*y[1])*n[0]+(x[2]*y[0]-x[0]*y[2])*n[1]+(x[0]*y[1]-x[1]*y[0])*n[2]>0; // always faces n
@@ -134,12 +138,12 @@ export function makeCity(d,cc,K,{props,canvas,signs}){
     const r=noise(id),real=d.looks?.[nth]||0; // what the map says about this very building goes before what is usual in the country
     let kind=pickStyle(cc,h,r);if(real==='glass')kind='glass';else if(real==='brick')kind=r<.5?'brick':'brick2';else if(real)kind=h>42?'stone':S[kind].balcony?'balcony':'classic';
     const st=S[kind],B=buf(st.m,chunk),G=buf(S.shop.m,chunk),Q=buf(M.roof,chunk),pal=st===S.balcony||st===S.classic?PLASTER:st===S.brick||st===S.brick2?BRICK:['#fff','#dfe8ec','#f2ece2'],tint=real.length===6?paintOf(real):new T.Color(pal[Math.floor(noise(id+3)*pal.length)]).multiplyScalar(.82+.18*noise(id+9)),ground=h>6.5?4.2:0;
-    const floors=Math.max(1,Math.round((h-ground)/st.h)),top=ground+floors*st.h*Math.min(1.25,(h-ground)/(floors*st.h)),su=Math.floor(noise(id+5)*st.b),sv=Math.floor(noise(id+6)*st.f);
+    const floors=Math.max(1,Math.round((h-ground)/st.h)),top=ground+floors*st.h*Math.min(1.25,(h-ground)/(floors*st.h)),su=Math.floor(noise(id+5)*st.b)+st.b*Math.floor(noise(id+21)*60),sv=Math.floor(noise(id+6)*st.f);
     for(let i=0;i<R.length;i++){const a=R[i],c=R[(i+1)%R.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)continue;const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,n=[dz,0,-dx],cx=(a[0]+c[0])/2,cz=(a[1]+c[1])/2,[p,m]=nearest(cx,cz),front=m<20+l/2&&((p.x-cx)*n[0]+(p.z-cz)*n[2])>0;
       const V=(k,y,o=0)=>[k?a[0]+n[0]*o:c[0]+n[0]*o,y,k?a[1]+n[2]*o:c[1]+n[2]*o]; // k=0 is on the left for someone who looks at the wall
       const bays=l<st.w*.55?.25:Math.max(1,Math.round(l/st.w)),u0=(su+st.o+(bays<1?st.o?.38:.0:0))/st.b,u1=u0+(bays<1?.02:bays)/st.b,v0=(sv+st.o)/st.f,v1=v0+floors/st.f;
       quad(B,[V(0,ground),V(1,ground),V(1,top),V(0,top)],n,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],upDark(tint,.74));
-      if(ground){const k=l<2?.03:Math.max(1,Math.round(l/4)),o=Math.floor(noise(id+i)*8)/8;quad(G,[V(0,-.2),V(1,-.2),V(1,ground),V(0,ground)],n,[[o,0],[o+k/8,0],[o+k/8,1],[o,1]],upDark(tint.clone().lerp(new T.Color('#fff'),.6),.8))}
+      if(ground){const k=l<2?.03:Math.max(1,Math.round(l/4)),o=Math.floor(noise(id+i)*8)/8;quad(G,[V(0,-.2),V(1,-.2),V(1,ground),V(0,ground)],n,[[o,0],[o+k/8,0],[o+k/8,.999],[o,.999]],upDark(tint.clone().lerp(new T.Color('#fff'),.6),.8))}
       quad(buf(M.shade,''),[V(0,.006),V(1,.006),V(1,.006,2.3),V(0,.006,2.3)],[0,1,0],[[0,1],[1,1],[1,0],[0,0]],col.set('#fff'));
       quad(Q,[V(0,top-.1,.18),V(1,top-.1,.18),V(1,top+.75,.18),V(0,top+.75,.18)],n,[[0,0],[0,0],[0,0],[0,0]],col.copy(tint).multiplyScalar(.9)); // parapet
       quad(Q,[V(1,top+.75,-.2),V(0,top+.75,-.2),V(0,top+.75,.18),V(1,top+.75,.18)],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],col);
@@ -149,6 +153,11 @@ export function makeCity(d,cc,K,{props,canvas,signs}){
         slab(0,l,ground-.12,ground+.16,.22,Q,col.copy(tint).multiplyScalar(.8));
         if(st.balcony&&m<34){const fh=(top-ground)/floors,bw=l/Math.max(1,bays);for(let f=0;f<floors;f++)for(let k=0;k<bays;k++){if((su+k+3-((sv+f)%4))%2)continue;const y=ground+f*fh+.34;slab(k*bw+.15,(k+1)*bw-.15,y,y+.16,1.05,Q,col.copy(tint).multiplyScalar(.92));
           const solid=noise(id+11)<.5;if(solid)slab(k*bw+.15,(k+1)*bw-.15,y+.16,y+1,1.05,Q,col.copy(tint));else{const dk=col.set('#2b2e30');slab(k*bw+.15,(k+1)*bw-.15,y+1,y+1.06,1.05,Q,dk);for(let t=k*bw+.2;t<(k+1)*bw-.15;t+=.32)quad(Q,[on(t,y,1.05),on(t+.05,y,1.05),on(t+.05,y+1,1.05),on(t,y+1,1.05)],n,[[0,0],[0,0],[0,0],[0,0]],dk)}}}
+        /* neon for the night: a tube above some shops, and a frame that stands out from the wall */
+        const C=NEON[Math.floor(noise(id*1.7+i)*NEON.length)],Z=buf(M.neon,chunk),H=buf(M.halo,chunk),nu=[[0,0],[1,0],[1,1],[0,1]];
+        if(noise(id*2.3+i)<.72){for(const y of noise(id+i*3)<.5?[4.42]:[4.42,4.66])quad(Z,[on(.3,y,.3),on(l-.3,y,.3),on(l-.3,y+.1,.3),on(.3,y+.1,.3)],n,nu,C);quad(H,[on(-.6,2.6,.28),on(l+.6,2.6,.28),on(l+.6,6.4,.28),on(-.6,6.4,.28)],n,nu,C)}
+        if(l>6&&noise(id*4.1+i)<.5&&h>9){const t=l*(.2+.6*noise(id+i*9)),y0=5,y1=5+Math.min(4,h-7),D=NEON[Math.floor(noise(id*5.3+i)*NEON.length)],F=(o0,o1,a,b,c)=>quad(Z,[on(t,a,o0),on(t,a,o1),on(t,b,o1),on(t,b,o0)],[dx,0,dz],nu,c);
+          quad(H,[on(t,y0-1.6,-.9),on(t,y0-1.6,2.8),on(t,y1+1.6,2.8),on(t,y1+1.6,-.9)],[dx,0,dz],nu,C);F(.35,1.55,y0,y0+.12,C);F(.35,1.55,y1-.12,y1,C);F(.35,.47,y0,y1,C);F(1.43,1.55,y0,y1,C);for(let y=y0+.45,q2=0;y<y1-.4;y+=.62,q2++){const e=.6+.55*noise(id+q2*3);F(.62,.62+e*.62,y,y+.14,D);if(q2%2)F(.62,.76,y,y+.38,D);else F(1.14,1.28,y-.02,y+.36,D)}}
         const kB=Math.max(1,Math.round(l/4)),w=l/kB;for(let k=0;k<kB;k++)if(noise(id*3+k+i)<.34){const y=3.1,c2=new T.Color(['#b8372c','#2f6b4f','#d9a441','#2d5c86','#e8e2d4','#6d3246'][Math.floor(noise(id+k*7)*6)]);quad(buf(M.awning,chunk),[on(k*w+.1,y-.55,1.25),on((k+1)*w-.1,y-.55,1.25),on((k+1)*w-.1,y+.1,.05),on(k*w+.1,y+.1,.05)],[n[0]*.45,.9,n[2]*.45],[[0,0],[1,0],[1,1],[0,1]],c2);quad(buf(M.awning,chunk),[on(k*w+.1,y-.8,1.25),on((k+1)*w-.1,y-.8,1.25),on((k+1)*w-.1,y-.55,1.25),on(k*w+.1,y-.55,1.25)],n,[[0,0],[1,0],[1,1],[0,1]],c2)}
         walls.push({a,c,n,dx,dz,l,s:p.s});
       }}
@@ -163,8 +172,8 @@ export function makeCity(d,cc,K,{props,canvas,signs}){
       if(a[0]<2&&spots.length<420){const ar=Math.abs((P[1].x-P[0].x)*(P[2].y-P[0].y)-(P[1].y-P[0].y)*(P[2].x-P[0].x))/2;for(let k=0;k<Math.min(60,ar/(a[0]?90:240));k++){let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}const x=P[0].x+(P[1].x-P[0].x)*u+(P[2].x-P[0].x)*v,z=P[0].y+(P[1].y-P[0].y)*u+(P[2].y-P[0].y)*v,[p,m]=nearest(x,z);if(m>12&&m<75)spots.push({x,z,s:p.s})}}}}
 
   for(const [,b] of bufs){if(!b.P.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.N,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.U,2));g.setAttribute('color',new T.Float32BufferAttribute(b.C,3));
-    const flat=[M.street,M.zebra,M.area,M.water,M.shade,M.kerb].includes(b.m),o=add(g,b.m,!flat);if(b.m===M.zebra||b.m===M.shade)o.renderOrder=2}
-  {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of line){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}const g=new T.PlaneGeometry(x1-x0+900,z1-z0+900).rotateX(-q).translate((x0+x1)/2,-.06,(z0+z1)/2),U=g.attributes.uv,P=g.attributes.position;for(let i=0;i<U.count;i++)U.setXY(i,P.getX(i)/2.4,P.getZ(i)/2.4);add(g,M.ground)}
+    const flat=[M.street,M.zebra,M.area,M.water,M.shade,M.kerb,M.neon,M.halo].includes(b.m),o=add(g,b.m,!flat);if(flat&&b.m!==M.neon&&b.m!==M.halo)low.push(o);if(b.m===M.zebra||b.m===M.shade)o.renderOrder=2}
+  {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of line){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}const g=new T.PlaneGeometry(x1-x0+900,z1-z0+900).rotateX(-q).translate((x0+x1)/2,-.06,(z0+z1)/2),U=g.attributes.uv,P=g.attributes.position;for(let i=0;i<U.count;i++)U.setXY(i,P.getX(i)/2.4,P.getZ(i)/2.4);low.push(add(g,M.ground))}
 
   /* trees, lamps and parked cars along the kerb, plus trees in the parks; one instanced mesh for each kind and stretch */
   const put=new Map(),place=(kind,s,x,z,ry,k=1,tint)=>{const key=kind+':'+Math.floor(s/CH);if(!put.has(key))put.set(key,[]);put.get(key).push({x,z,ry,k,tint})};
@@ -194,7 +203,7 @@ export function makeCity(d,cc,K,{props,canvas,signs}){
     const poles=cells.filter(e=>e.pole);if(poles.length){const pg=new T.CylinderGeometry(.05,.06,3.95,8).translate(0,1.95,0),im=new T.InstancedMesh(pg,props.lamp[0][1],poles.length);poles.forEach((e,i)=>{o.position.set(e.pole[0],0,e.pole[2]);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.computeBoundingSphere();{const c=new T.BufferAttribute(new Float32Array(pg.attributes.position.count*3).fill(.35),3);pg.setAttribute('color',c)}root.add(im);made.push(pg,im)}}
 
   const names=d.names.map(([i,n,l])=>[way.metre(i),n,l]);
-  return{way,root,start:way.metre(d.start),end:way.len-60,
+  return{way,root,flat:low,start:way.metre(d.start),end:way.len-60,
     where(s){let k=names[0];for(const n of names)if(n[0]<=s+4)k=n;return k},
     /* puts the city around a car that is s metres along, and hands the line to the shaders */
     move(s,path){const p=way.at(s),rx=-p.dz,rz=p.dx;root.matrix.set(rx,0,rz,-(rx*p.x+rz*p.z),0,1,0,0,-p.dx,0,-p.dz,p.dx*p.x+p.dz*p.z,0,0,0,1);root.matrixWorldNeedsUpdate=true;
