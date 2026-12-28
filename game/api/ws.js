@@ -39,7 +39,7 @@ async function enter(ws, msg) {
   let box = rooms.get(code);
   if (!box) {
     const known = wanted ? await read(code) : null; if (wanted && !known) throw new No('no_room');
-    box = rooms.get(code) || { room: known || newRoom(code, msg.place), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
+    box = rooms.get(code) || { room: known ? { ...newRoom(code, null), ...known } : newRoom(code, msg.place), socks: new Map(), next: 0, active: now }; // someone may have come in while we were reading
     if (rooms.size > 400) throw new No('busy');
   }
   join(box.room, id, msg, Date.now()); rooms.set(code, box);

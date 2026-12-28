@@ -25,11 +25,11 @@ export function makeFriends({onRoom,onNo,onLink}){
       onLink(false);retry=setTimeout(open,Math.min(8000,400*2**tries++))};
   }
   return F}
-/* First to last: who finished, by time; who is driving, by distance; who gave up. */
-export function standings(members,myId,myDist){
+/* First to last: who finished, by time; who is driving, by distance; who gave up. In a takedown battle the takedowns come first. */
+export function standings(members,myId,myDist,mode){
   const d=m=>m.id===myId&&myDist!==undefined?Math.max(m.d,myDist):m.d;
-  return members.filter(m=>m.in).map(m=>({...m,d:d(m)})).sort((a,b)=>(a.end?0:a.out?2:1)-(b.end?0:b.out?2:1)||(a.end&&b.end?a.end-b.end:b.d-a.d)||(a.id<b.id?-1:1))}
+  return members.filter(m=>m.in).map(m=>({...m,d:d(m)})).sort((a,b)=>(a.out?2:a.end||mode==='ko'?0:1)-(b.out?2:b.end||mode==='ko'?0:1)||(mode==='ko'?b.kos-a.kos||a.lost-b.lost||b.d-a.d:a.end&&b.end?a.end-b.end:b.d-a.d)||(a.id<b.id?-1:1))}
 /* Who has to pay for the bet, once the race is over: null while it is open. */
-export function payer(v){if(!v.stake||v.on)return null;const all=standings(v.members).filter(m=>v.stake.ids.includes(m.id));return all.length>1&&all.some(m=>m.end)?all.at(v.stake.who==='first'?0:-1):null}
+export function payer(v){if(!v.stake||v.on)return null;const all=standings(v.members,undefined,undefined,v.played).filter(m=>v.stake.ids.includes(m.id));return all.length>1&&all.some(m=>m.end)?all.at(v.stake.who==='first'?0:-1):null}
 export const clock=ms=>{const s=ms/1000;return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')};
 export function seeded(n){return()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
