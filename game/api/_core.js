@@ -52,22 +52,35 @@ export function place(rows, id, name, run, now) {
   return [...rows.filter(r => r.id !== id), row].sort((a, b) => b.dist - a.dist).slice(0, MAX_ROWS);
 }
 
-/** store: { secret(), read() -> {rows, tag}, write(rows, tag) -> true, or false when someone else wrote first } */
+/* The daily challenge: one track, one road and one table for everybody, from midnight to midnight UTC. */
+const DAY = 864e5, ROTA = ['air', 'coast', 'lava', 'sea', 'space', 'dirt', 'ice'];
+export const dayOf = now => new Date(now).toISOString().slice(0, 10);
+export function daily(now) {
+  const day = dayOf(now), n = Math.floor(now / DAY);
+  return { day, track: ROTA[n % ROTA.length], seed: createHash('sha256').update('sunset ' + day).digest().readUInt32BE(0) >>> 1, left: (n + 1) * DAY - now, before: dayOf(now - DAY) };
+}
+
+/** store: { secret(), read(day) -> {rows, tag}, write(rows, tag, day) -> true, or false when someone else wrote first }
+    day is the table of one daily challenge; without it, the table of all time */
 export async function handle(store, body, now = Date.now()) {
-  if (body?.action === 'start') return { token: sign(await store.secret(), { kind: 'start', at: now, n: randomUUID() }) };
+  if (body?.action === 'start') {
+    if (body.daily && body.daily !== dayOf(now)) throw new Refused(409, 'day_over');
+    return { token: sign(await store.secret(), { kind: 'start', at: now, n: randomUUID(), ...(body.daily ? { day: body.daily } : {}) }) };
+  }
   const id = playerId(body?.key), name = cleanName(body?.name), secret = await store.secret();
-  let run = null, receipt;
+  let run = null, receipt, day;
   if (body.action === 'finish') {
-    run = checkRun(open(secret, body.token, 'start'), body.run, now);
-    receipt = sign(secret, { kind: 'receipt', id, run });
+    const start = open(secret, body.token, 'start'); day = start.day; // a race counts for the day it began
+    run = checkRun(start, body.run, now);
+    receipt = sign(secret, { kind: 'receipt', id, run, ...(day ? { day } : {}) });
   } else if (body.action === 'name') {
-    if (body.receipt) { const r = open(secret, body.receipt, 'receipt'); if (r.id !== id) throw new Refused(400, 'bad_token'); run = r.run; }
+    if (body.receipt) { const r = open(secret, body.receipt, 'receipt'); if (r.id !== id) throw new Refused(400, 'bad_token'); run = r.run; day = r.day; }
     if (!name) throw new Refused(400, 'no_name');
   } else throw new Refused(400, 'bad_action');
-  if (!name) return { id, receipt };
+  if (!name) return { id, receipt, day };
   for (let i = 0; i < 8; i++) {
-    const { rows, tag } = await store.read(), next = place(rows, id, name, run, now);
-    if (!next || await store.write(next, tag)) return { id, receipt, rows: next ?? rows };
+    const { rows, tag } = await store.read(day), next = place(rows, id, name, run, now);
+    if (!next || await store.write(next, tag, day)) return { id, receipt, day, rows: next ?? rows };
     await new Promise(r => setTimeout(r, 40 + Math.random() * 120 * (i + 1)));
   }
   throw new Refused(503, 'busy');
