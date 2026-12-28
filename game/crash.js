@@ -69,10 +69,10 @@ export function makeCrash({scene,curved,beam,canvas,spot,build,metal,paint,sfx,b
   /* ---------- smoke and flames on a car that still drives; left: share of its lives ---------- */
   function ail(x,z,left,last,dt,y=.95){if(left>.55&&!last)return;if(Math.random()<dt*(last?17:8))bit(2,x+rnd(-.3,.3),y,z-1.3,1.2,last?1.25:.85,'#888');if(last&&Math.random()<dt*15)bit(1,x+rnd(-.35,.35),y,z-1.35,1,.36,'#fff')}
 
-  return{bang,toss,parts,glass,ail,wrecks,
+  return{bang,toss,parts,glass,ail,wrecks,glow:1, // less of it for a camera that stands close by
     step(dt,speed,me){const run=speed*dt;for(let i=later.length-1;i>=0;i--){const l=later[i];l.s=(l.s||0)+run*.6;if((l.t-=dt)<=0){later.splice(i,1);l.f(l.s)}}
-      lit=Math.max(0,lit-dt*2.6);lamp.intensity=lit*lit*900;
-      for(const r of rings)if(r.t>0){r.t-=dt;r.z+=run*.6;const p=1-Math.max(0,r.t)/r.all;r.m.position.z=r.z;r.m.scale.setScalar((2+17*(1-(1-p)**2))*Math.sqrt(r.k));r.m.material.opacity=(1-p)**1.4;r.m.visible=r.t>0}
+      lit=Math.max(0,lit-dt*2.6);lamp.intensity=lit*lit*900*this.glow;
+      for(const r of rings)if(r.t>0){r.t-=dt;r.z+=run*.6;const p=1-Math.max(0,r.t)/r.all;r.m.position.z=r.z;r.m.scale.setScalar((2+17*(1-(1-p)**2))*Math.sqrt(r.k));r.m.material.opacity=(1-p)**1.4*this.glow;r.m.visible=r.t>0}
       for(const b of marks)if(b.t>0){b.t-=dt;b.z+=run;b.m.position.z=b.z;b.m.material.opacity=Math.min(.9,b.t);b.m.visible=b.t>0&&b.z<20}
       fly(wheels,dt,speed);fly(plates,dt,speed);for(const w of wrecks.slice())tumble(w,dt,speed,me)},
     clear(){for(const w of wrecks.slice())put(w);for(const l of[...rings,...marks]){l.t=0;l.m.visible=false}for(const s of[wheels,plates])for(const p of s.all)p.t=0;later.length=0;lit=0}};

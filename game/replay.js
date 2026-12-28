@@ -29,10 +29,12 @@ export function makeFilm(view){
         done=new Promise(ok=>{r.ondataavailable=e=>{if(e.data.size)got.push(e.data)};r.onerror=()=>ok(null);
           r.onstop=()=>{for(const v of s.getVideoTracks())v.stop();const type=kind.split(';')[0];ok(got.length?new File(got,'sunset-chase.'+type.split('/')[1],{type}):null)}});
         r.start(500);rec=r;return true}catch{rec=null;return false}},
-    draw({title,joke,by,url,rtl}){if(!rec)return;const W=c.width,H=c.height,k=Math.max(W/view.width,H/view.height),w=view.width*k,h=view.height*k;g.drawImage(view,(W-w)/2,(H-h)/2,w,h);
+    draw({title,joke,by,url,rtl,live}){if(!rec)return;const W=c.width,H=c.height,k=Math.max(W/view.width,H/view.height),w=view.width*k,h=view.height*k;g.drawImage(view,(W-w)/2,(H-h)/2,w,h);
+      {const B=H*(W<H?.075:.09);for(const y of[0,H]){const q=g.createLinearGradient(0,y,0,y?H-B*2.6:B*2.6);q.addColorStop(0,'rgba(8,12,17,.95)');q.addColorStop(.36,'rgba(8,12,17,.9)');q.addColorStop(.42,'rgba(8,12,17,.42)');q.addColorStop(1,'rgba(8,12,17,0)');g.fillStyle=q;g.fillRect(0,y?H-B*2.6:0,W,B*2.6)}}
+      if(live){g.fillStyle='#ff4a34';g.beginPath();g.arc(44,44,11,0,7);g.fill();g.fillStyle='#fff';g.font='800 30px Assistant,Cairo,Arial,sans-serif';g.textAlign='left';g.textBaseline='middle';g.direction='ltr';g.fillText('REPLAY',66,46)}
       g.direction=rtl?'rtl':'ltr';g.textAlign='center';g.textBaseline='middle';
       const text=(s,y,size,font='700 {}px Karantina,Oswald,Cairo,Impact,sans-serif',fill='#fff')=>{let z=size;do{g.font=font.replace('{}',z);z-=4}while(z>20&&g.measureText(s).width>W-70);g.lineWidth=z/6;g.lineJoin='round';g.strokeStyle='#0c141b';g.strokeText(s,W/2,y);g.fillStyle=fill;g.fillText(s,W/2,y)};
       const body='800 {}px Assistant,Cairo,Arial,sans-serif';
-      if(title)text(title,H*.085,96);if(by)text(by,H*.085+72,40,body);if(joke)text(joke,H*.8,76,undefined,'#ffc02e');g.direction='ltr';text(url,H*.945,34,body)},
+      if(title)text(title,H*.17,104);if(by)text(by,H*.17+74,36,body);if(joke)text(joke,H*.82,84,undefined,'#ffc02e');g.direction='ltr';text(url,H*.945,34,body)},
     async stop(){const r=rec;rec=null;if(!r)return null;try{r.stop()}catch{return null}return done},
     drop(){const r=rec;rec=null;if(r){r.onstop=null;try{r.stop()}catch{}}}}}
