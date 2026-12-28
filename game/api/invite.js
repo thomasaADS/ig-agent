@@ -1,5 +1,4 @@
 // What an invitation to a room opens: /r/<code>, see vercel.json.
-import { getCache } from '@vercel/functions';
 import { invitePage } from './_invite.js';
 import { cleanCode, roomKey } from './_rooms.js';
 
@@ -15,6 +14,7 @@ const text = () => words ??= (async () => {
 
 export async function GET(req) {
   const u = new URL(req.url, 'http://x'), q = u.searchParams, code = cleanCode(q.get('code') || u.pathname.split('/').pop()); let room;
-  try { if (code) room = (await getCache().get(roomKey(code))) || undefined; } catch (e) { console.error('room read failed', e); }
+  try { if (code) { const { getCache } = await import('@vercel/functions'); room = (await getCache().get(roomKey(code))) || undefined; } } // without it the scene in the link counts
+  catch (e) { console.error('room read failed', e); }
   return new Response(invitePage('https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host')), code, room, q.get('p'), q.get('l'), await text()), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
