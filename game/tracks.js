@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {seaNight} from './night.js';
 
-export const TRACKS=Object.fromEntries(['dirt','sea','air','ice','space','lava','jungle','neon'].map((k,i)=>[k,{lat:0,lon:i+1,street:'~'+k,city:'',cc:''}]));
+export const TRACKS=Object.fromEntries(['dirt','sea','air','ice','space','lava','jungle','neon','canyon','fleet','thunder','skyline'].map((k,i)=>[k,{lat:0,lon:i+1,street:'~'+k,city:'',cc:''}]));
 export const trackOf=p=>p?.street?.[0]==='~'&&Object.hasOwn(TRACKS,p.street.slice(1))?p.street.slice(1):'';
 const Q=Math.PI/2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 

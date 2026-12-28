@@ -10,8 +10,8 @@ const at = street => ({ lat: 0, lon: 1, cc: '', city: '', street }), file = n =>
 
 test('every arena and every world has its own picture, for any code', () => {
   const seen = new Set();
-  for (const s of [...KINDS.map(k => k + '-pit'), 'coast', 'city', 'dirt', 'sea', 'air', 'ice', 'space', 'lava', 'jungle', 'neon']) for (const c of ['AAAAA', 'AAAAB', 'AAAAC']) { const p = picture(s, c); assert.ok(existsSync(file(p)), p); seen.add(p); }
-  assert.ok(seen.size >= 26); assert.ok(existsSync(file(picture('', 'AAAAA'))));
+  for (const s of [...KINDS.map(k => k + '-pit'), 'coast', 'city', 'dirt', 'sea', 'air', 'ice', 'space', 'lava', 'jungle', 'neon', 'canyon', 'fleet', 'thunder', 'skyline']) for (const c of ['AAAAA', 'AAAAB', 'AAAAC']) { const p = picture(s, c); assert.ok(existsSync(file(p)), p); seen.add(p); }
+  assert.ok(seen.size >= 30); assert.ok(existsSync(file(picture('', 'AAAAA'))));
 });
 test('the picture follows the room', () => {
   const r = newRoom('ABCDE', at('~neon')); assert.equal(sceneOf(r), 'neon');

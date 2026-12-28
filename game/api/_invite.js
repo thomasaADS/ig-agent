@@ -2,9 +2,9 @@
 import { KINDS } from '../pit.js';
 import { cleanCode, hostOf } from './_rooms.js';
 
-const WORLDS = ['coast', 'city', 'dirt', 'sea', 'air', 'ice', 'space', 'lava', 'jungle', 'neon'];
+const WORLDS = ['coast', 'city', 'dirt', 'sea', 'air', 'ice', 'space', 'lava', 'jungle', 'neon', 'canyon', 'fleet', 'thunder', 'skyline'];
 /* worlds with more than one picture; the code of the room picks one */
-const MORE = { coast: 3, dirt: 2, sea: 2, air: 2, ice: 2, space: 2, lava: 2, city: 3 };
+const MORE = { coast: 3, dirt: 2, sea: 2, air: 2, ice: 2, space: 2, lava: 2, city: 3, canyon: 2, fleet: 2, thunder: 2, skyline: 2 };
 /** Where a room plays: 'nite-pit' and so on for an arena, else the world of the race. */
 export function sceneOf(room) {
   const s = room.place?.street || '', own = s[0] === '~' ? s.slice(1) : '';
