@@ -2,10 +2,16 @@
    a neon road in space, a volcano, a lost temple in the jungle and a city at night in the rain. Each has its own sky picture, light, ground and things in the air. They are built, and
    their pictures fetched, the first time somebody goes there. */
 import * as T from 'three';
+import {makeSkies} from './skies.js';
 
 /* g: gravity, grip: how fast the car follows the wheel; own: has its own sky, so the weather button does not count */
 export const WORLDS={
-  air:{g:21,grip:6},
+  /* the ones to fly in. deep: how far below us the ground of the place lies, so that the sky meets it; free: the weather button counts here */
+  air:{g:21,grip:6,own:1,free:1,haze:'#b8917f',sun:'#ffd9b0',power:4,shine:1.7,expo:1.14,deep:14,ground:'#b99a92',mote:[1,.96,.9,.4,.02,0,0]},
+  canyon:{g:21,grip:6,own:1,haze:'#b48c74',sun:'#fff0d6',power:4.6,shine:1.35,expo:1.04,deep:20,ground:'#8a4f30',mote:[1,.86,.62,.32,.02,.2,.4]},
+  fleet:{g:21,grip:6,own:1,haze:'#6f8797',sun:'#fff4e2',power:4.4,shine:1.4,expo:1.06,deep:22,ground:'#123f4c',mote:[1,1,1,.3,.018,0,0]},
+  thunder:{g:21,grip:5.4,own:1,soak:1,haze:'#3a3d49',sun:'#c6d2ea',power:2.1,shine:1.5,expo:1.2,deep:14,ground:'#1b2433',mote:[.7,.85,1,0,.03,0,0]},
+  skyline:{g:21,grip:6,own:1,haze:'#6b5361',sun:'#ffb08c',power:2.5,shine:1.7,expo:1.2,deep:34,ground:'#2a2433',panels:[['#ffb27a',-14,3,-10,3.4],['#7fb0ff',12,9,6,2.2]],mote:[1,.8,.6,.2,.02,.1,.3]},
   ice:{g:21,grip:1.9,own:1,haze:'#7f9cc0',sun:'#c4dcff',power:2.1,shine:1.7,expo:1.1,mote:[1,.96,1,.8,.05,-2.2,.5]},
   space:{g:10.5,grip:9,own:2,haze:'#0e0a1f',sun:'#dfe2ff',power:2.9,shine:3.4,expo:1.25,panels:[['#7ff0ff',-9,6,0,3],['#ff8be6',9,6,0,3],['#f2f4ff',0,16,4,4.5],['#cfd6ff',0,5,15,4]],mote:[.7,.85,1,.6,.028,0,0]},
   lava:{g:21,grip:6.5,own:1,haze:'#3b1812',sun:'#ffb58a',power:3.4,shine:1.7,expo:1.12,panels:[['#ffe9dc',0,16,4,5],['#ff9a50',-12,2,-4,3],['#ff9a50',12,2,-4,3],['#ffd9c0',0,5,15,4]],mote:[1,.42,.08,1,.045,2.6,.9]},
@@ -14,7 +20,7 @@ export const WORLDS={
   neon:{g:21,grip:6.2,own:1,soak:1,haze:'#221a3e',sun:'#aab4ff',power:2.3,shine:2.1,expo:1.3,ground:'#15111f',panels:[['#ff3fb0',-11,5,-3,5],['#25e4ff',11,5,-3,5],['#f2f4ff',0,16,4,2.6],['#b9a2ff',0,5,15,3]],mote:[.6,.7,1,0,.03,0,0]}};
 const Q=Math.PI/2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
-export function makeWorlds({gl,kit,scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,cliffA,cliffB,stone,rolling,LEN,wx,coinM,sky,hazeU,night,sun,small,leafy,boat,wet,glb}){
+export function makeWorlds({gl,kit,scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,cliffA,cliffB,stone,rolling,LEN,wx,coinM,sky,hazeU,night,sun,small,leafy,boat,wet,glb,calm}){
   const load=new T.TextureLoader(),got={},pic=(f,srgb=true)=>got[f+srgb]??=(async()=>{for(let go=0;;go++)try{const t=await load.loadAsync('assets/worlds/'+f+'.webp');if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}catch(e){if(go===2){delete got[f+srgb];throw e}await new Promise(r=>setTimeout(r,500))}})();
   const M=(o,opt)=>curved(new T.MeshStandardMaterial(o),opt),one=(parts,m=paint)=>[[build(parts),m]];
   const glow=curved(new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),{key:'glow'});
@@ -42,34 +48,13 @@ export function makeWorlds({gl,kit,scene,curved,canvas,spot,tile,strip,prop,buil
     fragmentShader:'uniform vec4 uC;varying float a;void main(){float l=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uC.rgb,uC.a*a*smoothstep(1.,.15,l));}'}));motes.frustumCulled=false;motes.renderOrder=6;motes.visible=false;scene.add(motes);
 
   /* a cloud that always faces the driver and thins out before it reaches the camera */
-  const cloudM=async(col,dark=.2,op=.92,lift=1)=>{const t=await pic('clouds');return curved(new T.MeshBasicMaterial({map:t,color:new T.Color(col).multiplyScalar(lift),toneMapped:lift<1.1,transparent:true,depthWrite:false,opacity:op,side:T.DoubleSide}),{key:'cloud'+dark,more:s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=mix(1.,${dark.toFixed(2)},uNight);diffuseColor.a*=smoothstep(7.,26.,length(vHz));\n#include <opaque_fragment>`)}})};
+  const cloudM=async(col,dark=.2,op=.92,lift=1)=>{const t=await pic('clouds');return curved(new T.MeshBasicMaterial({map:t,color:new T.Color(col).multiplyScalar(lift),toneMapped:lift<1.1,transparent:true,depthWrite:false,opacity:op,side:T.DoubleSide}),{key:'cloud'+dark,more:s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=mix(1.,${dark.toFixed(2)},uNight);outgoingLight*=mix(1.55,1.,smoothstep(.1,.85,diffuseColor.a));diffuseColor.a*=smoothstep(7.,26.,length(vHz));\n#include <opaque_fragment>`)}})};
   const cloudG=i=>{const g=new T.PlaneGeometry(2,2),u=g.attributes.uv;for(let k=0;k<4;k++)u.setX(k,(u.getX(k)+i)/2);return g},clouds=[cloudG(0),cloudG(1)];
   /* snow on everything that faces up; or ice, or cinders with fire below */
   const dressed=(m,key,code)=>{const c=m.clone();return curved(c,{key,more:s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`{float up=inverseTransformDirection(normal,viewMatrix).y;${code}}\n  #include <lights_physical_fragment>`)}})};
   const snowy=k=>dressed(k[0][1],'snowy','float s=smoothstep(.12,.5,up+.22*(vn(vRoad.xz*1.3+vRoad.y)-.5));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.55,.68,.85),vec3(.86,.92,1.),s);roughnessFactor=mix(roughnessFactor,.8,s);');
 
   const make={
-    /* ---------- above the clouds ---------- */
-    async air(G){
-      const soft=await cloudM('#ffe9d8',.2,.95,1.7),far=await cloudM('#ffc9b4',.16,.85,1.5),P=(...a)=>prop(...a,G);
-      {const g=new T.PlaneGeometry(2,LEN,72,200).rotateX(-Q),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i);p.setX(i,u*60+Math.sign(u)*Math.abs(u)**4*300)}
-        const NO=`float ch(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float cn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1.,0.)),f.x),mix(ch(i+vec2(0.,1.)),ch(i+1.),f.x),f.y);}
-        float hill(vec2 w){vec2 o=vec2(w.x,w.y-uDist);float a=cn(o*.045+uClock*.01),b=cn(o*.13),c=cn(o*.32+uClock*.03);a=a*a*(3.-2.*a);return a*7.+(1.-abs(b*2.-1.))*3.4+(1.-abs(c*2.-1.))*1.5;}`;
-        const m=new T.Mesh(g,M({color:'#fff',roughness:1,envMapIntensity:.9},{key:'cloudsea',more:s=>{s.vertexShader='uniform float uDist,uClock;varying float vUp;\n'+NO+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-          {vec2 g=(modelMatrix*vec4(position,1.)).xz;float h=hill(g);objectNormal=normalize(vec3(h-hill(g+vec2(1.6,0.)),1.9,h-hill(g+vec2(0.,1.6))));}`).replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=hill((modelMatrix*vec4(position,1.)).xz);transformed.y+=vUp;');
-          s.fragmentShader='varying float vUp;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-          {vec2 o=vec2(vRoad.x,vRoad.z-uDist);float f=vn(o*.9)*.5+vn(o*2.3)*.3+vn(o*5.1)*.2,u=smoothstep(1.,9.5,vUp+f*2.);diffuseColor.rgb=mix(vec3(.2,.13,.24),vec3(.78,.62,.52),u)*(.7+.5*f);}`).replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.12,.06,.05),vec3(.015,.02,.04),uNight);\n#include <lights_physical_fragment>')}}));
-        m.position.set(0,-19,-120);m.frustumCulled=false;G.add(m)}
-      for(let i=0;i<(small?40:64);i++){const e=pick([-1,1]),low=i%3>0,s=low?rnd(7,13):rnd(6,14),x=low?rnd(-46,46):e*rnd(20,75);P([[clouds[i%2],i%4?soft:far]],x,20-i*(small?5.9:3.7),[s*1.15,s,1],0,low?rnd(-14,-9.5):rnd(-6,15),false)}
-      /* mountain tops: a cone with ridges and gullies, white from half way up */
-      const peak=k=>{const g=new T.ConeGeometry(1,1,46,20,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)+.5,z=p.getZ(i),a=Math.atan2(z,x),r=1+.24*Math.sin(a*3+k)+.17*Math.sin(a*7+k*2+y*4)+.1*Math.sin(a*13+y*11+k)+.05*Math.sin(a*23-y*25);p.setXYZ(i,x*r,y+(.05*Math.sin(a*9+k+y*8)+.03*Math.sin(a*17))*(1-y),z*r)}g.computeVertexNormals();return[[g,rockM]]};
-      const rockM=curved(new T.MeshStandardMaterial({color:'#5a5260',roughness:.95,side:T.DoubleSide}),{key:'peak',more:s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','{float up=inverseTransformDirection(normal,viewMatrix).y,n=vn(vRoad.xy*.5+vRoad.z*.3)*.6+vn(vRoad.xy*1.7+vRoad.z)*.4;diffuseColor.rgb=mix(diffuseColor.rgb*(.5+.7*n),vec3(.86,.88,.96),smoothstep(.2,.42,up+.3*(n-.5)+smoothstep(-6.,14.,vRoad.y)*.14));}\n  #include <lights_physical_fragment>')}}),tops=[1,2.3,4.1].map(peak);
-      for(let i=0;i<9;i++){const e=i%2?1:-1,h=rnd(22,38);P(tops[i%3],e*rnd(42,88),16-i*27,[h*rnd(.75,1),h,h*rnd(.75,1)],rnd(0,6),-19,false)}
-      const mark=one([[new T.ConeGeometry(1.25,17,20),'#f6efe2',[0,-3.6,0]],...[-8.6,-4.6,-.6].map(y=>[cyl(1.25*(4.9-y-1)/17+.02,1.25*(4.9-y+1)/17+.03,2,20),'#d92b20',[0,y,0]]),[ball(.3,2),'#ffd23f',[0,5,0]]]);
-      for(let i=0;i<8;i++)for(const e of[-1,1])P(mark,e*9.6,16-i*30,1,0,0,false);
-      const ship=one([[new T.SphereGeometry(3.2,30,20),'#ece6da',[0,0,0],[0,0,0],[1,1,2.9]],...[0,1,2,3].map(i=>[box(.2,3.4,2.6),'#d92b20',[Math.sin(i*Q)*2.3,Math.cos(i*Q)*2.3,7.6],[0,0,i*Q]]),[box(1.4,.9,4),'#3b4248',[0,-3.5,-.6]],[new T.TorusGeometry(3.15,.09,8,40),'#d92b20',[0,0,-1.5]],[new T.TorusGeometry(3.15,.09,8,40),'#d92b20',[0,0,1.5]]]);
-      P(ship,-30,-40,1.3,.5,8,false);P(ship,34,-150,1.6,-.7,14,false)},
-
     /* ---------- the frozen lake ---------- */
     async ice(G){
       const [ice,pine]=await Promise.all([pic('ice'),pic('pine')]),P=(...a)=>prop(...a,G);
@@ -202,6 +187,7 @@ export function makeWorlds({gl,kit,scene,curved,canvas,spot,tile,strip,prop,buil
     const wag=[0,1,2].flatMap(i=>[[box(2.3,2.5,9.4),'#c9ccdc',[0,1.3,(i-1)*9.9]],[box(2.36,.4,9.4),'#ff2fa8',[0,.4,(i-1)*9.9]]]),lit1=[0,1,2].flatMap(i=>[0,1,2,3,4].flatMap(k=>[-1,1].map(e=>[box(.05,.95,1.35),'#ffe9b8',[e*1.17,1.7,(i-1)*9.9+(k-2)*1.75]]))).concat([-1,1].map(e=>[box(1.5,.18,.06),'#eaf4ff',[0,1,e*14.75]])),train=P([[build(wag),metal],[build(lit1),glow]],-11.4,-60,1,0,11,false);train.fly=-46;
     const hover=c1=>[[build([[side([[-1.9,.3],[-1.2,.85],[.6,.9],[1.9,.45],[1.9,.1],[-1.9,.1]],1.7,.14),c1],[side([[-1,.8],[-.5,1.25],[.6,1.2],[1.1,.8]],1.3,.08),'#10121c']]),metal],[build([[box(1.5,.1,.08),'#ff2a4a',[0,.42,2]],...[-.55,.55].map(x=>[box(.36,.12,.08),'#eaf4ff',[x,.4,-2]]),[box(1.5,.05,3),'#19dcff',[0,.02,0]]]),glow]],air=['#5b2a7a','#1f5f74','#7a2a3c','#8a8da0'].map(hover);
     for(let i=0;i<(small?7:12);i++){const g=P(air[i%4],pick([-1,1])*rnd(2,9.6),-i*20,1.25,0,rnd(13,24),false);g.fly=i%2?-rnd(24,40):rnd(6,16);if(i%2===0)g.rotation.y=Math.PI}};
+  const skies1=makeSkies({scene,curved,canvas,spot,tile,strip,prop,build,box,cyl,ball,side,paint,metal,LEN,kit,sun,small,calm,pic,cloudM,clouds,glow,one,glb,RAMP,rolling});Object.assign(make,skies1.make);
   function glowM(c){return curved(new T.MeshBasicMaterial({color:c,toneMapped:false}),{key:'glowm'})}
 
   /* what shiny things mirror: the world's own sky, with a dark ground */
@@ -218,6 +204,7 @@ export function makeWorlds({gl,kit,scene,curved,canvas,spot,tile,strip,prop,buil
     load:t=>built[t]??=(async()=>{const G=new T.Group();G.visible=false;try{const f=WORLDS[t].own&&await face(t);await make[t](G);if(f)here[t]=f;scene.add(home[t]=G)}catch(e){delete built[t];throw e}})(),
     show(t){now=WORLDS[t]?t:'';for(const k in home)home[k].visible=k===t},
     /* the light of the world, after the weather has been set */
-    mood(){const w=WORLDS[now],o=w?.own&&here[now];sky.material.uniforms.uSky.value=o?o.s:stock.sky;hazeU.value=o?o.h:stock.haze;wx.uOwn.value=o?w.own:now==='air'?.4:0;coinM.emissiveIntensity=o?.42:0;o?w.own>1?wx.uFit.value.set(4,1/.672):wx.uFit.value.set(2,1/1.344):wx.uFit.value.set(1,.63662);if(now==='air')wx.uShine.value=0;night.soak(!!(o&&w.soak));
+    get deep(){return WORLDS[now]?.deep??1},
+    mood(){const w=WORLDS[now],o=w?.own&&!(w.free&&wx.uNight.value)&&here[now];sky.material.uniforms.uSky.value=o?o.s:stock.sky;hazeU.value=o?o.h:stock.haze;wx.uOwn.value=o?w.own:now==='air'?.4:0;coinM.emissiveIntensity=o?.42:0;o?w.own>1?wx.uFit.value.set(4,1/.672):wx.uFit.value.set(2,1/1.344):wx.uFit.value.set(1,.63662);night.soak(!!(o&&w.soak));if(w?.deep)wx.uShine.value=0;
       motes.visible=!!o&&w.mote[3]>0;if(!o)return;sun.color.set(w.sun);sun.intensity=w.power;scene.environment=mirrored(now,o.s);gl.toneMappingExposure=w.expo;const [r,g,b,a,s,y,x]=w.mote;mc.value.set(r,g,b,a);mv.value.set(s,y,x)},
-    step(dt,run){if(!now)return;go.value=(go.value+run)%60;for(const G of home[now]?.children||[]){if(G.spin)G.rotation.y+=G.spin*dt;if(G.spinZ)G.rotation.z+=G.spinZ*dt;if(G.fly){G.position.z+=G.fly*dt;if(G.position.z<-214)G.position.z+=240}}}}}
+    step(dt,run){if(!now)return;skies1.step(now,dt,run);go.value=(go.value+run)%60;for(const G of home[now]?.children||[]){if(G.spin)G.rotation.y+=G.spin*dt;if(G.spinZ)G.rotation.z+=G.spinZ*dt;if(G.fly){G.position.z+=G.fly*dt;if(G.position.z<-214)G.position.z+=240}}}}}
