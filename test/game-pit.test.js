@@ -1,14 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARMS, CHIEF, HOMES, KINDS, TASKS, TOUR, GUNS, onFoot, timeOf, tourOf, tourStars, R, SIZE, landAt, makePit, turnTo } from '../game/pit.js';
+import { ARMS, BRIDGES, CHIEF, HOMES, KINDS, canal, deckAt, modeOf, TASKS, TOUR, GUNS, onFoot, timeOf, tourOf, tourStars, R, SIZE, landAt, makePit, turnTo } from '../game/pit.js';
 import { seeded } from '../game/friends.js';
 
+/* in the mixed arena somebody of every kind */
+const MIXED = ['racer', 'jetski', 'jet', 'truckCar', 'speedboat', 'stealth', 'buggy', 'warbird'], carOf = (kind, i, other) => onFoot(kind) ? Object.keys(GUNS)[i & 3] : kind === 'mix' ? MIXED[i % 8] : other;
 function battle(kind, seed, seconds) {
   const log = [], P = makePit({ kind, seed, dice: seeded(seed), fx: (k, o) => log.push([k, o.k]) }), still = {}, far = {};
-  for (let i = 0; i < SIZE; i++) P.add({ id: 'b' + i, bot: true, name: 'b' + i, car: onFoot(kind) ? Object.keys(GUNS)[i % 4] : undefined });
+  for (let i = 0; i < SIZE; i++) P.add({ id: 'b' + i, bot: true, name: 'b' + i, car: carOf(kind, i) });
   for (let s = 0; s < seconds * 30; s++) { P.step(1 / 30); for (const f of P.all.values()) {
     assert.ok([f.x, f.y, f.z, f.a, f.hp].every(Number.isFinite), kind); assert.ok(f.dead > 0 || Math.hypot(f.x, f.z) < R[kind] + 20, 'inside');
     if (kind === 'land' && !(f.dead > 0)) assert.ok(f.y >= landAt(f.x, f.z) - .05, 'above the ground');
+    if (kind === 'mix' && !(f.dead > 0) && f.floor && !P.up(f)) assert.ok(!P.bad(f, f.x, f.z, f.y), f.car + ' is where it cannot be');
     if (f.dead > 0) continue; far[f.id] = (far[f.id] || 0) + 1; if (Math.abs(f.v) < 2) still[f.id] = (still[f.id] || 0) + 1;
   } }
   return { P, log, still, far };
@@ -18,6 +21,16 @@ for (const kind of KINDS) test(`bots fight in the ${kind} arena: they move, coll
   if (process.env.SHOW) console.log(kind, { kills, deaths, got: n('got'), use: n('use'), bump: n('bump'), ram: n('ram') }, all.map(f => [f.kills, f.deaths, Math.round((still[f.id] || 0) / far[f.id] * 100) + '%']).join(' '), Object.entries(log.filter(e => e[0] === 'use').reduce((o, e) => (o[e[1]] = (o[e[1]] || 0) + 1, o), {})).join(' '));
   assert.ok(kills >= 8, 'takedowns ' + kills); assert.ok(deaths >= kills); assert.ok(n('got') > 25); assert.ok(n('use') > 20);
   for (const f of all) assert.ok((still[f.id] || 0) / far[f.id] < .2, f.id + ' stands still');
+});
+
+test('the mixed arena: cars keep to the land and cross the bridges, boats go under them, planes fly over, and all can hit all', () => {
+  const mk = () => makePit({ kind: 'mix', seed: 1, dice: seeded(3) }), set = (f, o) => { Object.assign(f, { vx: 0, vz: 0, vy: 0, safe: 0 }, o); return f; };
+  assert.deepEqual(['racer', 'jetski', 'jet'].map(modeOf), ['land', 'sea', 'air']);
+  { const P = mk(), [x, , l] = BRIDGES[1], f = P.add({ id: 'car', car: 'racer' }); set(f, { x, z: l / 2 + 4, a: 0 }); f.y = P.ground(f.x, f.z, f); f.ctl.gas = 1; let high = 0; for (let i = 0; i < 150 && f.z > -l / 2; i++) { P.step(1 / 30); high = Math.max(high, f.y); } assert.ok(f.z <= -l / 2 && high > 5, 'over the bridge ' + [f.z, high]); }
+  { const P = mk(), b = P.add({ id: 'boat', car: 'jetski' }); set(b, { x: 24, z: canal(24), a: Math.PI / 2 }); let under = false; for (let i = 0; i < 200 && b.x > -20; i++) { b.ctl.gas = 1; const want = Math.atan2(-(-1), -(canal(b.x - 8) - b.z) / 8); b.ctl.steer = 0; b.a = want; P.step(1 / 30); if (deckAt(b.x, b.z) !== null) under ||= b.y < 2; } assert.ok(under && b.x <= -20, 'under the bridge ' + b.x); }
+  { const P = mk(), f = P.add({ id: 'car', car: 'racer' }); let z = 30; while (landAt(60, z, 'mix') > 2.5) z++; set(f, { x: 60, z: z - 6, a: Math.PI }); f.y = P.ground(f.x, f.z, f); f.ctl.gas = 1; for (let i = 0; i < 90; i++) { P.step(1 / 30); assert.ok(f.dead > 0 || f.y > .2 || !f.floor, 'a car does not swim'); } }
+  for (const [a, b] of [['racer', 'jet'], ['jetski', 'racer'], ['jet', 'jetski'], ['jet', 'racer']]) { const P = mk(), A = P.add({ id: 'a', car: a }), B = P.add({ id: 'b', car: b }); set(B, { hp: 40 }); set(A, {}); P.hurt(B, 60, 'a', 'missile'); P.hurt(B, 60, 'a', 'missile'); assert.ok(B.dead > 0 && A.kills === 1, a + ' takes down ' + b); }
+  for (const id of ['truckCar', 'speedboat', 'stealth']) for (let i = 0; i < 12; i++) { const P = makePit({ kind: 'mix', seed: i, dice: seeded(i) }), f = P.add({ id: 'x' + i, car: id }); assert.ok(P.up(f) ? f.y > 10 : !P.bad(f, f.x, f.z, f.y), id + ' starts in its own place'); }
 });
 
 test('a car drives, jumps off a ramp and is stopped by a wall', () => {
@@ -49,7 +62,7 @@ test('getting stronger: the same weapon again is better, a wreck leaves a part, 
   const p = [...P.parts.values()][0]; p.t = 5; a.arm = ''; Object.assign(a, { x: p.x, z: p.z, vx: 0, vz: 0 }); a.y = P.ground(a.x, a.z); P.step(1 / 30); assert.equal(P.parts.size, 0); assert.equal(a.up[p.k], 1);
 });
 
-const squads = (kind, task, seed, o = {}) => { const P = makePit({ kind, task, seed, dice: seeded(seed), ...o }); for (let i = 0; i < 16; i++) P.add({ id: 'b' + i, bot: true, name: 'b' + i, team: i % 2, car: onFoot(kind) ? Object.keys(GUNS)[i >> 1 & 3] : 'player' }); return P; };
+const squads = (kind, task, seed, o = {}) => { const P = makePit({ kind, task, seed, dice: seeded(seed), ...o }); for (let i = 0; i < 16; i++) P.add({ id: 'b' + i, bot: true, name: 'b' + i, team: i % 2, car: carOf(kind, i >> 1, 'player') }); return P; };
 for (const kind of KINDS) test(`two teams of bots play every mission in ${kind}`, () => {
   for (const task of TASKS.slice(1)) { const seen = {}, P = squads(kind, task, 4, { fx: (k, o) => { const n = k + (o.what || ''); seen[n] = (seen[n] || 0) + 1; } }); let own = 0; const was = P.hurt;
     while (P.t < timeOf(task) && P.won < 0) { P.step(1 / 30); for (const f of P.all.values()) assert.ok([f.x, f.y, f.z].every(Number.isFinite)); }
