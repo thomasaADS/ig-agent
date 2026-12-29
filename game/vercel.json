@@ -2,6 +2,47 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "regions": ["fra1"],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "itay777.com"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "room"
+        },
+        {
+          "type": "query",
+          "key": "beat"
+        },
+        {
+          "type": "query",
+          "key": "place"
+        }
+      ],
+      "destination": "/start",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/play",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/b/:code",
+      "destination": "/api/beat?code=:code"
+    },
+    {
+      "source": "/r/:code",
+      "destination": "/api/invite?code=:code"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
