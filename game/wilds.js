@@ -5,6 +5,7 @@ import * as T from 'three';
    mote: what floats in the air (colour, how much, size, fall, sway) */
 export const MOOD={
   air:{sky:'air',sun:'#ffd9b0',power:4,hemi:['#ffe0c8','#7a6a80',.8],expo:1.08,fog:'#c39a88',ring:'#ffe08a',mote:[1,.96,.9,.4,.02,0,0]},
+  mix:{sky:'fleet',sun:'#fff1da',power:3.9,hemi:['#cfe4f5','#6f7a5c',.8],expo:1.08,far:[90,560],fog:'#a9c3d2',ring:'#ff9d4a',mote:[1,1,1,.3,.018,0,0]},
   snow:{sky:'ice',sun:'#cfe0ff',power:2.7,hemi:['#a9c8ff','#6a7ea0',.75],expo:1.12,fog:'#7f9cc0',ring:'#6fd8ff',mote:[1,1,1,.85,.03,-1.7,.6]},
   nite:{sky:'neon',sun:'#a9b4ff',power:1.5,hemi:['#8a78ff','#241a3c',1.1],expo:1.3,fog:'#221a3e',ring:'#ff2fa8'},
   ruins:{sky:'jungle',sun:'#ffe6b0',power:4.4,hemi:['#dbe6bd','#46532a',.75],expo:1.08,fog:'#b3bb92',ring:'#ffe08a',mote:[1,.95,.45,.8,.022,.2,.7]}};

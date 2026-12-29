@@ -15,7 +15,7 @@ test('every arena and every world has its own picture, for any code', () => {
 });
 test('the picture follows the room', () => {
   const r = newRoom('ABCDE', at('~neon')); assert.equal(sceneOf(r), 'neon');
-  assert.equal(sceneOf({ ...r, mode: 'pit', place: at('~nite') }), 'nite-pit'); assert.equal(sceneOf({ ...r, mode: 'pit', place: null }), 'land-pit');
+  assert.equal(sceneOf({ ...r, mode: 'pit', place: at('~nite') }), 'nite-pit'); assert.equal(sceneOf({ ...r, mode: 'pit', place: at('~mix') }), 'mix-pit'); assert.equal(sceneOf({ ...r, mode: 'pit', place: null }), 'land-pit');
   assert.equal(sceneOf({ ...r, place: null }), 'coast'); assert.equal(sceneOf({ ...r, place: at('Main') }), 'city'); assert.equal(sceneOf(newRoom('ABCDE', null, 'snow')), 'snow-pit');
 });
 test('names in the page are harmless, a wrong scene or code does no damage', () => {
